@@ -166,7 +166,7 @@ function HomeTop({ categories }) {
             <Button size="lg" className="on-dark" icon={Gavel} to="/buyer?sale=auction&sort=ending">Live auctions</Button>
           </div>
         </div>
-        <img src={`${import.meta.env.BASE_URL}images/thinkpad.jpg`} alt="" />
+        <img src={`${import.meta.env.BASE_URL}images/macbook.jpg`} alt="" />
       </section>
 
       <ul className="how">

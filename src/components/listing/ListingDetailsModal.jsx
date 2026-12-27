@@ -10,6 +10,8 @@ import { useAuth } from '../../context/AuthContext'
 import { ReportModal } from '../report/ReportForm'
 import { Alert, Button, GradeBadge, Modal, Spinner, StatusBadge } from '../ui'
 
+const LIVE = ['status', 'unit_price_cents', 'quantity_available', 'current_bid_cents', 'bid_count', 'auction_start_cents', 'auction_ends_at']
+
 /**
  * Full listing in a pop-up: photos, price or auction, specs, condition, usage, warranty, pickup.
  * Shared by the seller dashboard and the buyer side.
@@ -23,7 +25,7 @@ export function ListingDetailsModal({ listingId, onClose, editTo, actions, aside
   const [error, setError] = useState(null)
   const [reporting, setReporting] = useState(false)
   const [version, setVersion] = useState(0)
-  const reload = useCallback(() => setVersion((v) => v + 1), [])
+  const reload = useCallback(() => { setVersion((v) => v + 1); window.dispatchEvent(new Event('listing-changed')) }, [])
   const { user, isAdmin, companies } = useAuth()
 
   useEffect(() => {
@@ -34,7 +36,7 @@ export function ListingDetailsModal({ listingId, onClose, editTo, actions, aside
           .select('*, category:categories(name, spec_schema), company:companies(id, name, city, region, verification_status, logo_path)')
           .eq('id', listingId).single())
         const [photos, tiers, pickup, bids] = await Promise.all([
-          supabase.from('listing_photos').select('id, storage_path, is_cover, position').eq('listing_id', listingId).order('position').then(unwrap),
+          supabase.from('listing_photos').select('id, storage_path, is_cover, position, caption').eq('listing_id', listingId).order('position').then(unwrap),
           supabase.from('listing_price_tiers').select('min_quantity, unit_price_cents').eq('listing_id', listingId).order('min_quantity').then(unwrap),
           // pickup address and bids are only readable for the seller (RLS); buyers simply get nothing
           listing.pickup_location_id
@@ -53,6 +55,16 @@ export function ListingDetailsModal({ listingId, onClose, editTo, actions, aside
   }, [listingId, version])
 
   const l = data?.listing
+  const now = l && LIVE.map((k) => l[k]).join()
+  useEffect(() => { // a new bid or price while this is open
+    if (!now) return
+    const timer = setInterval(async () => {
+      if (document.hidden) return
+      const { data: row } = await supabase.from('listings').select(LIVE.join()).eq('id', listingId).maybeSingle()
+      if (row && LIVE.map((k) => row[k]).join() !== now) reload()
+    }, 5000)
+    return () => clearInterval(timer)
+  }, [listingId, now, reload])
   if (reporting) return <ReportModal target={{ kind: 'listing', id: l.id, name: l.title }} onClose={() => setReporting(false)} />
   const canReport = l && user && !isAdmin && !companies.some((c) => c.id === l.company_id)
   return (
@@ -187,6 +199,7 @@ function Gallery({ photos }) {
           </>
         )}
       </div>
+      {photos[i].caption && <p className="xs muted">{photos[i].caption}</p>}
       {photos.length > 1 && (
         <div className="gallery-thumbs">
           {photos.map((p, j) => (

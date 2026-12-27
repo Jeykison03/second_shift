@@ -13,10 +13,11 @@ import { TradeProvider, useTrade } from '../trade/useTrade'
 import { listCategories } from './buyerApi'
 import { categoryIcon } from './categories'
 import { BuyPanel } from './BuyPanel'
+import { LivePricesProvider } from './LivePrices'
 import { SavedProvider, useItemLink } from './ListingCard'
 
 export default function BuyerLayout() {
-  return <TradeProvider side="buyer"><SavedProvider><Shell /></SavedProvider></TradeProvider>
+  return <TradeProvider side="buyer"><SavedProvider><LivePricesProvider><Shell /></LivePricesProvider></SavedProvider></TradeProvider>
 }
 
 function Shell() {

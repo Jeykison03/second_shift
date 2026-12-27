@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Archive, BadgeCheck, Copy, Eye, Gavel, ImageIcon, Inbox, MoreHorizontal, Package, Pencil, Play, Plus, Rocket, Search,
@@ -40,7 +40,7 @@ export default function DashboardPage() {
   const viewing = params.get('view')             // listing id shown in the details pop-up
   const setViewing = (id) => setParams(id ? { view: id } : {}, { replace: !id })
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet) => {
     try {
       const [rows, reqs] = await Promise.all([
         supabase.from('listings')
@@ -54,11 +54,16 @@ export default function DashboardPage() {
       setListings(rows)
       setRequests(reqs.count ?? 0)
     } catch (e) {
+      if (quiet) return // tried again in a few seconds
       toast(errorMessage(e), 'error'); setListings([])
     }
   }, [company.id, toast])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => {
+    load()
+    const timer = setInterval(() => { if (!document.hidden) load(true) }, 10000) // new bids and requests
+    return () => clearInterval(timer)
+  }, [load])
 
   const counts = useMemo(() => {
     const c = { all: listings?.length ?? 0 }
@@ -123,7 +128,7 @@ export default function DashboardPage() {
         <Stat icon={requests ? Inbox : Eye} label={requests ? 'Open requests' : 'Total views'} value={requests || stats.views} highlight={requests > 0} to={requests ? '/seller/messages' : undefined} />
       </div>
 
-      <Card bodyClassName="" style={{ overflow: 'hidden' }}>
+      <Card bodyClassName="">
         <div style={{ padding: 16, borderBottom: '1px solid var(--line)' }} className="stack">
           <div className="row-between">
             <div className="chips" role="tablist">
@@ -181,14 +186,24 @@ function Stat({ icon: Icon, label, value, highlight, to }) {
 }
 
 function ListingRow({ listing: l, actions, onSold, onDelete, onOpen }) {
-  const [menu, setMenu] = useState(false)
+  const [menu, setMenu] = useState(null) // null | 'down' | 'up'
+  const menuRef = useRef(null)
+  useEffect(() => {
+    if (!menu) return
+    const close = (e) => { if (e.key === 'Escape' || (e.type === 'mousedown' && !menuRef.current?.contains(e.target))) setMenu(null) }
+    document.addEventListener('mousedown', close)
+    document.addEventListener('keydown', close)
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', close) }
+  }, [menu])
+  // opens upwards when there is no room below
+  const toggleMenu = (e) => { const { bottom } = e.currentTarget.getBoundingClientRect(); setMenu((m) => (m ? null : window.innerHeight - bottom < 260 ? 'up' : 'down')) }
   const cover = [...(l.photos ?? [])].sort((a, b) => Number(b.is_cover) - Number(a.is_cover) || a.position - b.position)[0]
   const img = publicUrl(BUCKETS.listingPhotos, cover?.storage_path)
   const live = l.status === 'active' || l.status === 'reserved'
   const auction = l.sale_type === 'auction'
 
   return (
-    <div className="listing-row fade-in">
+    <div className={`listing-row fade-in ${menu ? 'has-menu' : ''}`}>
       <button type="button" className="listing-thumb" onClick={onOpen} aria-label={`View ${l.title}`}>{img ? <img src={img} alt="" loading="lazy" /> : <ImageIcon size={24} />}</button>
       <div style={{ minWidth: 0 }}>
         <div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
@@ -218,13 +233,13 @@ function ListingRow({ listing: l, actions, onSold, onDelete, onOpen }) {
         {l.status === 'draft' && <Button size="sm" variant="primary" icon={Rocket} onClick={() => actions.publish(l)}>Publish</Button>}
         {live && <Button size="sm" icon={Tag} onClick={() => onSold(l)}>Mark as sold</Button>}
         {l.status === 'archived' && <Button size="sm" icon={Play} onClick={() => actions.resume(l)}>Resume</Button>}
-        <div className="menu">
-          <Button size="sm" variant="ghost" icon={MoreHorizontal} aria-label="More actions" aria-expanded={menu} onClick={() => setMenu((m) => !m)} />
+        <div className="menu" ref={menuRef}>
+          <Button size="sm" variant="ghost" icon={MoreHorizontal} aria-label="More actions" aria-expanded={!!menu} onClick={toggleMenu} />
           {menu && (
-            <div className="menu-panel" role="menu" onMouseLeave={() => setMenu(false)}>
-              {live && <button className="menu-item" role="menuitem" onClick={() => { setMenu(false); actions.pause(l) }}><Archive />Pause listing</button>}
-              <button className="menu-item" role="menuitem" onClick={() => { setMenu(false); actions.duplicate(l) }}><Copy />Duplicate as draft</button>
-              <button className="menu-item" role="menuitem" style={{ color: 'var(--danger)' }} onClick={() => { setMenu(false); onDelete(l) }}><Trash2 color="var(--danger)" />Delete</button>
+            <div className={`menu-panel ${menu === 'up' ? 'is-up' : ''}`} role="menu">
+              {live && <button className="menu-item" role="menuitem" onClick={() => { setMenu(null); actions.pause(l) }}><Archive />Pause listing</button>}
+              <button className="menu-item" role="menuitem" onClick={() => { setMenu(null); actions.duplicate(l) }}><Copy />Duplicate as draft</button>
+              <button className="menu-item" role="menuitem" style={{ color: 'var(--danger)' }} onClick={() => { setMenu(null); onDelete(l) }}><Trash2 color="var(--danger)" />Delete</button>
             </div>
           )}
         </div>
