@@ -7,7 +7,7 @@ import { useAuth } from '../../context/AuthContext'
 import { Alert, Button, ChoiceGroup, Input, Modal, Select, Textarea, useToast } from '../ui'
 
 const KINDS = {
-  company: { reasons: ['no_show', 'fraud', 'abusive', 'spam', 'other'], label: 'Buyer or company name', placeholder: 'Start typing the name' },
+  company: { reasons: ['no_show', 'fraud', 'abusive', 'spam', 'other'], placeholder: 'Start typing the name' },
   listing: { reasons: ['misleading', 'fraud', 'stolen_goods', 'data_not_wiped', 'inappropriate', 'spam', 'other'], label: 'Title of the listing', placeholder: 'Start typing the title' },
   website: { reasons: ['bug'] },
 }
@@ -15,8 +15,9 @@ const KINDS = {
 /**
  * Report a buyer or company, a listing or a website problem to the admins.
  * target: { kind: 'listing' | 'company', id, name } when it is already clear what is reported.
+ * side: who is reporting, so the texts name the other one.
  */
-export function ReportForm({ target, onDone, onCancel }) {
+export function ReportForm({ target, side = 'seller', onDone, onCancel }) {
   const toast = useToast()
   const [kind, setKind] = useState(target?.kind ?? 'company')
   const [picked, setPicked] = useState(target ?? null)
@@ -27,6 +28,7 @@ export function ReportForm({ target, onDone, onCancel }) {
   const [failed, setFailed] = useState(null)
   const [busy, setBusy] = useState(false)
   const website = kind === 'website'
+  const other = side === 'buyer' ? 'seller' : 'buyer'
   const fixed = (field) => setErrors((e) => ({ ...e, [field]: undefined }))
 
   async function submit(e) {
@@ -60,7 +62,7 @@ export function ReportForm({ target, onDone, onCancel }) {
         <ChoiceGroup label="What is it about?" value={kind} columns="180px"
           onChange={(k) => { setKind(k); setPicked(null); setAbout(''); setReason(''); setErrors({}) }}
           options={[
-            { value: 'company', icon: Building2, label: 'A buyer or company', desc: 'For example, a buyer who never paid.' },
+            { value: 'company', icon: Building2, label: side === 'buyer' ? 'A seller' : 'A buyer or company', desc: side === 'buyer' ? 'For example, a seller who never showed up.' : 'For example, a buyer who never paid.' },
             { value: 'listing', icon: Package, label: 'A listing', desc: 'For example, a fake or wrong offer.' },
             { value: 'website', icon: Globe, label: 'The website', desc: 'Something does not work.' },
           ]} />
@@ -75,7 +77,7 @@ export function ReportForm({ target, onDone, onCancel }) {
             </div>
           </div>
         )
-        : <TargetSearch key={kind} kind={kind} value={about} onChange={(v) => { setAbout(v); fixed('about') }} onPick={(x) => { setPicked(x); fixed('about') }} error={errors.about} />)}
+        : <TargetSearch key={kind} kind={kind} label={KINDS[kind].label ?? `${other === 'buyer' ? 'Buyer or company' : 'Seller'} name`} value={about} onChange={(v) => { setAbout(v); fixed('about') }} onPick={(x) => { setPicked(x); fixed('about') }} error={errors.about} />)}
       {!website && (
         <Select label="Reason" required placeholder="Choose a reason" value={reason} error={errors.reason} onChange={(e) => { setReason(e.target.value); fixed('reason') }}
           options={KINDS[kind].reasons.map((r) => ({ value: r, label: REPORT_REASONS[r] }))} />
@@ -91,7 +93,7 @@ export function ReportForm({ target, onDone, onCancel }) {
 }
 
 /** Suggests existing companies or listings. If nothing fits, the typed text is sent instead. */
-function TargetSearch({ kind, value, onChange, onPick, error }) {
+function TargetSearch({ kind, label, value, onChange, onPick, error }) {
   const { companies } = useAuth()
   const [results, setResults] = useState([])
   const own = companies.map((c) => c.id).join(',')
@@ -114,7 +116,7 @@ function TargetSearch({ kind, value, onChange, onPick, error }) {
 
   return (
     <div className="stack-sm">
-      <Input label={KINDS[kind].label} required autoComplete="off" maxLength={200} placeholder={KINDS[kind].placeholder} value={value} error={error}
+      <Input label={label} required autoComplete="off" maxLength={200} placeholder={KINDS[kind].placeholder} value={value} error={error}
         hint="Choose it from the list. If it isn't there, just type the name." onChange={(e) => onChange(e.target.value)} />
       {results.length > 0 && (
         <ul className="suggestions" aria-label="Matches">
@@ -125,10 +127,10 @@ function TargetSearch({ kind, value, onChange, onPick, error }) {
   )
 }
 
-export function ReportModal({ target, onClose }) {
+export function ReportModal({ target, side, onClose }) {
   return (
     <Modal open wide title={target ? `Report this ${target.kind}` : 'Report a problem'} onClose={onClose}>
-      <ReportForm target={target} onDone={onClose} onCancel={onClose} />
+      <ReportForm target={target} side={side} onDone={onClose} onCancel={onClose} />
     </Modal>
   )
 }

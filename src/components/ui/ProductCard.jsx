@@ -1,4 +1,5 @@
-import { Gavel, ImageIcon, MapPin, Package, ShieldCheck } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Gavel, ImageIcon, MapPin, Package, ShieldCheck, Star } from 'lucide-react'
 import { formatPrice, savingsPercent, timeLeft } from '../../lib/format'
 import { GradeBadge } from './Feedback'
 
@@ -6,18 +7,21 @@ import { GradeBadge } from './Feedback'
  * Listing card used in the seller preview AND meant for the buyer browse page,
  * so both sides show products the same way.
  * auction (optional): { startCents, currentBidCents, bidCount, endsAt } for auction listings.
+ * to: makes the whole card a link. overlay: extra button on the photo (save). tag: text on the photo (Sold).
  */
-export function ProductCard({ title, imageUrl, grade, priceCents, originalPriceCents, quantity, minOrder, city, verified, companyName, auction, onClick }) {
+export function ProductCard({ title, imageUrl, grade, priceCents, originalPriceCents, quantity, minOrder, city, verified, companyName, auction, onClick, to, overlay, tag, rating, negotiable }) {
   const save = auction ? null : savingsPercent(priceCents, originalPriceCents)
   const bid = auction ? auction.currentBidCents ?? auction.startCents : null
   return (
-    <article className="card product-card" onClick={onClick} style={onClick ? { cursor: 'pointer' } : undefined}>
+    <article className={`card product-card ${to ? 'is-link' : ''}`} onClick={onClick} style={onClick ? { cursor: 'pointer' } : undefined}>
       <div className="product-card-media">
-        {imageUrl ? <img src={imageUrl} alt="" /> : <ImageIcon size={36} aria-hidden />}
+        {imageUrl ? <img src={imageUrl} alt="" loading="lazy" /> : <ImageIcon size={36} aria-hidden />}
         {grade && <GradeBadge grade={grade} />}
+        {tag && <span className="product-card-tag">{tag}</span>}
+        {overlay}
       </div>
       <div className="product-card-body">
-        <div className="product-card-title">{title || 'Untitled listing'}</div>
+        <div className="product-card-title">{to ? <Link to={to}>{title}</Link> : title || 'Untitled listing'}</div>
         {auction ? (
           <>
             <span className="xs muted row" style={{ gap: 4 }}>
@@ -33,6 +37,7 @@ export function ProductCard({ title, imageUrl, grade, priceCents, originalPriceC
             <div className="row" style={{ gap: 8 }}>
               <span className="price">{formatPrice(priceCents)}</span>
               {save && <span className="save-tag">−{save}%</span>}
+              {negotiable && <span className="xs muted">Open to offers</span>}
             </div>
             {originalPriceCents > priceCents && <span className="xs muted">New: <s>{formatPrice(originalPriceCents)}</s> · per unit</span>}
           </>
@@ -44,6 +49,7 @@ export function ProductCard({ title, imageUrl, grade, priceCents, originalPriceC
         {companyName && (
           <div className="row xs" style={{ gap: 6, color: verified ? 'var(--success)' : 'var(--ink-500)', fontWeight: 600 }}>
             {verified && <ShieldCheck size={14} />} {companyName}
+            {rating && <span className="row" style={{ gap: 3, color: 'var(--ink-700)' }}><Star size={13} fill="currentColor" />{Number(rating).toFixed(1)}</span>}
           </div>
         )}
       </div>

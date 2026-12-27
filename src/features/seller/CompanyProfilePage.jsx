@@ -150,7 +150,7 @@ function AccountSection() {
 
   return (
     <>
-      <Card title="Your login" description={`You log in with ${user?.email}. Buyers see your name when you message them.`}>
+      <Card title="Your login" description={`You log in with ${user?.email}. Buyers get your name and phone once you accept their order.`}>
         <form className="stack" onSubmit={onSave}>
           <div className="grid-3">
             <Input label="Your full name" value={form.full_name} onChange={set('full_name')} />

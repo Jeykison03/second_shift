@@ -45,12 +45,15 @@ export function timeAgo(date) {
 /** Turn a Supabase/Postgres error into a sentence a user can read. */
 export function errorMessage(err) {
   if (!err) return 'Something went wrong.'
-  const msg = err.message || String(err)
+  const msg = typeof err === 'string' ? err : err.message || ''
+  if (!msg || /failed to fetch|networkerror|load failed/i.test(msg)) return 'The server could not be reached. Check your connection and try again.'
   if (msg.includes('listings_publish_requirements')) return 'Confirm the data wipe and ownership before publishing.'
   if (msg.includes('Invalid login credentials')) return 'Email or password is incorrect.'
   if (/rate limit|security purposes/i.test(msg)) return 'Too many emails were sent. Please wait a few minutes and try again.'
   if (msg.includes('User already registered')) return 'An account with this email already exists. Try logging in.'
   if (msg.includes('row-level security')) return 'You do not have permission to do that.'
+  const minBid = /at least (\d+) cents/.exec(msg)
+  if (minBid) return `Someone was faster. The lowest bid is now ${formatPrice(Number(minBid[1]))}.`
   return msg
 }
 

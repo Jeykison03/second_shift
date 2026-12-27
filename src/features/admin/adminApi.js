@@ -57,7 +57,7 @@ export async function listUsers({ search = '', filter = 'all', n = 0 }) {
 }
 
 export function listCompanies({ search = '', filter = 'all', n = 0 }) {
-  let q = supabase.from('companies').select('*, listings(count)', { count: 'exact' })
+  let q = supabase.from('companies').select('*, listings(count)', { count: 'exact' }).eq('is_personal', false)
   if (search.trim()) q = q.ilike('name', like(search))
   if (filter !== 'all') q = q.eq('verification_status', filter)
   return page(q.order('created_at', { ascending: false }).order('id'), n)

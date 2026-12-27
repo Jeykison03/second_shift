@@ -1,6 +1,6 @@
 import { supabase, unwrap } from '../../lib/supabase'
 
-export const listAnswers = async () => unwrap(await supabase.from('help_answers').select('id, question, keywords, answer, link, position').eq('is_active', true).order('position').order('question'))
+export const listAnswers = async () => unwrap(await supabase.from('help_answers').select('id, question, keywords, answer, link, position, audience').eq('is_active', true).order('position').order('question'))
 
 export const getThread = async (userId) => unwrap(await supabase.from('support_threads').select('*').eq('user_id', userId).maybeSingle())
 

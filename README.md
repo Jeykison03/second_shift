@@ -41,7 +41,8 @@ src/
   lib/               supabase client, constants (mirror DB enums), formatting, storage helpers
   features/auth/     shared login / register / choose seller-or-buyer
   features/seller/   seller side (Person A)
-  features/buyer/    buyer side (Person B) — placeholder for now
+  features/buyer/    buyer side (Person B)
+  features/trade/    chat, orders and notifications for both sides
 supabase/
   migrations/        database schema (source of truth)
   seed.sql           categories + spec fields
@@ -51,7 +52,7 @@ supabase/
 
 1. **Register** (same for everyone) → 2. **Choose** “I want to sell” / “I want to buy” (stored in `user_metadata.account_type`)
 3. Sellers → **create company** → **seller dashboard** (`/#/seller`)
-4. Buyers → `/#/buyer` (to be built)
+4. Buyers → `/#/buyer` (visitors can browse there without an account)
 
 ## Seller side (done)
 
@@ -61,11 +62,16 @@ supabase/
 - Drafts, live preview, publish checklist
 - Dashboard: stats, status tabs, search, edit, publish, pause/resume, mark (partially) as sold, duplicate, delete
 
-## Notes for the buyer side
+## Buyer side
 
-- Use `public.listing_cards` (a view) for the browse page — it already has cover photo, company name, city and `seller_verified`.
-- Use `<ProductCard>` from `components/ui` so cards look identical on both sides.
-- Photo URLs: `publicUrl(BUCKETS.listingPhotos, path)` from `lib/storage.js`.
+- `src/features/buyer`: browse and search (visitors too), listing pop-up with request, offer or bid, saved, orders and bids, seller page, settings.
+- `src/features/trade`: chat with the order next to it, notifications. Used by **both** sides (`side="buyer" | "seller"`).
+- All filters and the open listing (`?item=<id>`) are in the address, so pages can be shared.
+- Order: request or offer -> accept / decline / counter-offer -> agree on pickup, payment and testing -> done -> both rate each other.
+- Orders are only written by database functions (`request_to_buy`, `order_action`, `propose_terms`, `confirm_terms`, `settle_auctions`), which check the caller and reserve the stock.
+- An ended auction becomes an order when the winner or the seller next opens the app (`settle_auctions`); there is no scheduled job.
+- A private buyer gets a hidden company (`companies.is_personal`) with the first request. Only sellers they write to can see the name.
+- Nothing is paid through the website.
 - Approving a verification (demo): set `status = 'verified'` on the row in `seller_verifications` (Supabase table editor) — the badge updates automatically.
 
 ## Admin side
