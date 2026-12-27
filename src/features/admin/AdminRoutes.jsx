@@ -6,6 +6,8 @@ import ReportsPage from './ReportsPage'
 import UsersPage from './UsersPage'
 import CompaniesPage from './CompaniesPage'
 import ListingsPage from './ListingsPage'
+import ChatsPage from './ChatsPage'
+import AnswersPage from './AnswersPage'
 import ActivityPage from './ActivityPage'
 
 export default function AdminRoutes() {
@@ -15,6 +17,8 @@ export default function AdminRoutes() {
         <Route index element={<OverviewPage />} />
         <Route path="verifications" element={<VerificationsPage />} />
         <Route path="reports" element={<ReportsPage />} />
+        <Route path="chats" element={<ChatsPage />} />
+        <Route path="answers" element={<AnswersPage />} />
         <Route path="users" element={<UsersPage />} />
         <Route path="companies" element={<CompaniesPage />} />
         <Route path="listings" element={<ListingsPage />} />

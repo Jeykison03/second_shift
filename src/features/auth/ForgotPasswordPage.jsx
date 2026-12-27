@@ -33,7 +33,7 @@ export default function ForgotPasswordPage() {
           <Button type="submit" variant="primary" size="lg" block loading={state.busy} disabled={!email}>Send reset link</Button>
         </form>
       )}
-      <p className="auth-footer"><Link to="/login">Back to log in</Link></p>
+      <p className="auth-footer"><Link to="/login">Back to sign in</Link></p>
     </AuthLayout>
   )
 }

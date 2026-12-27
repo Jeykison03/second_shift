@@ -6,14 +6,15 @@ import { ListingDetailsModal } from '../../components/listing/ListingDetailsModa
 import { Alert, Badge, Button, Modal, StatusBadge, Textarea } from '../../components/ui'
 import { PageHeader } from '../seller/PageHeader'
 import { countOtherReports, listReports, removeListing, updateReport } from './adminApi'
-import { REMOVE_REASONS, REPORT_REASONS, REPORT_STATUS } from './constants'
+import { REPORT_REASONS } from '../../lib/constants'
+import { REMOVE_REASONS, REPORT_STATUS } from './constants'
 import { DataTable, Facts, ReasonDialog, useAction, useFilters, useLoad } from './parts'
 
 const FILTERS = [
   { key: 'open', label: 'To do' }, { key: 'resolved', label: 'Resolved' },
   { key: 'dismissed', label: 'Dismissed' }, { key: 'all', label: 'All' },
 ]
-const targetName = (r) => r.listing?.title ?? r.company?.name ?? 'Deleted entry'
+const targetName = (r) => r.listing?.title ?? r.company?.name ?? r.about ?? 'The website'
 
 export default function ReportsPage() {
   const state = useFilters('open')
@@ -37,13 +38,13 @@ export default function ReportsPage() {
 
   return (
     <>
-      <PageHeader title="Reports" description="Listings and companies that users reported to you." />
+      <PageHeader title="Reports" description="Buyers, companies, listings and website problems that users reported." />
       <DataTable label="Reports" filters={FILTERS} state={state} query={query}
         columns={['Reported', 'Reason', 'Reported by', 'Received', 'Status']}
         empty={{ icon: CircleCheck, title: state.filter === 'open' ? 'No open reports' : 'Nothing here', text: 'Reports from users appear here.' }}
         renderRow={(r) => (
           <tr key={r.id}>
-            <td data-label="Reported"><button type="button" className="cell-link" onClick={() => state.set({ open: r.id })}>{targetName(r)}</button><small>{r.listing ? `Listing by ${r.listing.company?.name}` : 'Company'}</small></td>
+            <td data-label="Reported"><button type="button" className="cell-link" onClick={() => state.set({ open: r.id })}>{targetName(r)}</button><small>{r.listing ? `Listing by ${r.listing.company?.name}` : r.company ? 'Company' : r.about ? 'Name typed by the user' : 'Technical problem'}</small></td>
             <td data-label="Reason">{REPORT_REASONS[r.reason]}</td>
             <td data-label="Reported by">{r.reporter?.full_name ?? 'Deleted user'}</td>
             <td data-label="Received" className="nowrap" title={formatDateTime(r.created_at)}>{timeAgo(r.created_at)}</td>

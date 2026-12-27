@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  Building2, ChevronDown, LayoutGrid, LogOut, MapPin, Plus, Repeat, ShieldCheck,
+  Building2, ChevronDown, Flag, LayoutGrid, LogOut, MapPin, Plus, Repeat, ShieldCheck,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { initials } from '../../lib/format'
@@ -15,22 +15,18 @@ const NAV = [
   { to: '/seller/company', label: 'Company profile', icon: Building2 },
   { to: '/seller/verification', label: 'Verification', icon: ShieldCheck },
   { to: '/seller/pickup-locations', label: 'Pickup locations', icon: MapPin },
+  { to: '/seller/reports', label: 'Report a problem', icon: Flag },
 ]
-
-const LATER_KEY = 'secondshift.verifyLater'
 
 export default function SellerLayout() {
   const { company } = useAuth()
   const location = useLocation()
   useEffect(() => { window.scrollTo(0, 0) }, [location.pathname])
 
-  // Pop up the 2-step verification on the dashboard until the company has applied.
+  // The 2-step verification opens only when the seller asks for it.
   const canVerify = ['owner', 'admin'].includes(company?.role) && ['unverified', 'rejected'].includes(company?.verification_status)
   const [verifyOpen, setVerifyOpen] = useState(false)
-  useEffect(() => {
-    if (canVerify && location.pathname === '/seller' && sessionStorage.getItem(LATER_KEY) !== company.id) setVerifyOpen(true)
-  }, [canVerify, location.pathname, company?.id])
-  const later = () => { sessionStorage.setItem(LATER_KEY, company.id); setVerifyOpen(false) }
+  const closeVerify = () => setVerifyOpen(false)
 
   return (
     <div className="shell">
@@ -74,9 +70,9 @@ export default function SellerLayout() {
         <NavLink to="/seller/pickup-locations" className="bottom-link"><MapPin />Pickup</NavLink>
       </nav>
 
-      <Modal open={verifyOpen} onClose={later} title="Become a verified seller" wide>
+      <Modal open={verifyOpen} onClose={closeVerify} title="Become a verified seller" wide>
         <p className="small muted" style={{ marginBottom: 16 }}>Verified sellers get a badge on every listing and more requests from buyers. It takes about 3 minutes.</p>
-        <VerificationWizard onLater={later} onDone={() => setVerifyOpen(false)} />
+        <VerificationWizard onLater={closeVerify} onDone={closeVerify} />
       </Modal>
     </div>
   )
@@ -117,6 +113,7 @@ function UserMenu() {
             </button>
           ))}
           <button className="menu-item" role="menuitem" onClick={() => { setOpen(false); navigate('/seller/company') }}><Building2 />Company profile</button>
+          <button className="menu-item" role="menuitem" onClick={() => { setOpen(false); navigate('/seller/reports') }}><Flag />Report a problem</button>
           <button className="menu-item" role="menuitem" onClick={() => navigate('/buyer')}><Repeat />Switch to buying</button>
           <button className="menu-item" role="menuitem" onClick={signOut}><LogOut />Log out</button>
         </div>

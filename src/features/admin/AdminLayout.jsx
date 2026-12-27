@@ -1,7 +1,7 @@
 import '../../styles/admin.css'
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Building2, ChevronDown, Flag, History, LayoutDashboard, LogOut, Package, ShieldCheck, Users } from 'lucide-react'
+import { Building2, ChevronDown, Flag, History, LayoutDashboard, LogOut, MessageCircle, MessageCircleQuestion, Package, ShieldCheck, Users } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { initials } from '../../lib/format'
 import { Badge, Logo } from '../../components/ui'
@@ -12,16 +12,24 @@ const NAV = [
   { to: '/admin', label: 'Overview', icon: LayoutDashboard, end: true, mobile: true },
   { to: '/admin/verifications', label: 'Verifications', short: 'Verify', icon: ShieldCheck, count: 'pending_verifications', mobile: true },
   { to: '/admin/reports', label: 'Reports', icon: Flag, count: 'open_reports', mobile: true },
+  { to: '/admin/chats', label: 'Chats', icon: MessageCircle, count: 'waiting_chats', mobile: true },
   { to: '/admin/users', label: 'Users', icon: Users, mobile: true },
   { to: '/admin/companies', label: 'Companies', icon: Building2 },
-  { to: '/admin/listings', label: 'Listings', icon: Package, mobile: true },
+  { to: '/admin/listings', label: 'Listings', icon: Package },
+  { to: '/admin/answers', label: 'Chat answers', icon: MessageCircleQuestion },
   { to: '/admin/activity', label: 'Activity log', icon: History },
 ]
 
 export default function AdminLayout() {
   const { pathname } = useLocation()
   const stats = useLoad(getStats, [])
+  const { reload } = stats
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  // keep the counts in the menu fresh, so new chats and reports show up
+  useEffect(() => {
+    const timer = setInterval(() => { if (!document.hidden) reload() }, 60000)
+    return () => clearInterval(timer)
+  }, [reload])
 
   return (
     <div className="shell shell-admin">
@@ -77,6 +85,8 @@ function AdminMenu() {
             <div className="xs muted">Platform admin</div>
           </div>
           <button className="menu-item only-mobile" role="menuitem" onClick={() => go('/admin/companies')}><Building2 />Companies</button>
+          <button className="menu-item only-mobile" role="menuitem" onClick={() => go('/admin/listings')}><Package />Listings</button>
+          <button className="menu-item only-mobile" role="menuitem" onClick={() => go('/admin/answers')}><MessageCircleQuestion />Chat answers</button>
           <button className="menu-item only-mobile" role="menuitem" onClick={() => go('/admin/activity')}><History />Activity log</button>
           <button className="menu-item" role="menuitem" onClick={signOut}><LogOut />Log out</button>
         </div>

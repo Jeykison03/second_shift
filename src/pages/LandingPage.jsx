@@ -16,8 +16,8 @@ export default function LandingPage() {
             <Button variant="primary" to={homePathFor(auth)} iconRight={ArrowRight}>Open dashboard</Button>
           ) : (
             <>
-              <Button variant="ghost" to="/login">Log in</Button>
-              <Button variant="primary" to="/register">Get started</Button>
+              <Button variant="ghost" to="/login">Sign in</Button>
+              <Button variant="primary" to="/register">Sign up</Button>
             </>
           )}
         </div>
