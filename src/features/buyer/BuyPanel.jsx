@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowRight, Gavel, HandCoins, MessageCircle, Minus, Pencil, Plus, Send, Share2, ShoppingBag, Star } from 'lucide-react'
+import { Gavel, HandCoins, MessageCircle, Minus, Pencil, Plus, Send, Share2, ShoppingBag } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
-import { errorMessage, formatPrice, fromCents, initials, toCents } from '../../lib/format'
-import { publicUrl } from '../../lib/storage'
-import { BUCKETS } from '../../lib/constants'
+import { errorMessage, formatPrice, fromCents, toCents } from '../../lib/format'
 import { useAuth } from '../../context/AuthContext'
-import { Alert, Button, Input, Switch, Textarea, VerifiedBadge, useToast } from '../../components/ui'
+import { Alert, Button, Input, Switch, Textarea, useToast } from '../../components/ui'
 import { contactSeller, conversationFor, countView, placeBid, requestToBuy } from './buyerApi'
+import { PartyCard } from '../trade/Rating'
 import { SaveButton } from './ListingCard'
 
 /** Right column of the listing pop-up: request, offer, bid or ask, plus who sells it. */
@@ -198,19 +197,5 @@ function ShareButton({ title }) {
 function SellerCard({ company: c }) {
   const [rating, setRating] = useState(null)
   useEffect(() => { supabase.from('company_ratings').select('avg_rating, review_count').eq('company_id', c.id).maybeSingle().then(({ data }) => setRating(data)) }, [c.id])
-  const logo = publicUrl(BUCKETS.companyLogos, c.logo_path)
-  return (
-    <Link to={`/buyer/sellers/${c.id}`} className="seller-card">
-      <span className="avatar">{logo ? <img src={logo} alt="" /> : initials(c.name)}</span>
-      <span className="seller-card-text">
-        <strong>{c.name}</strong>
-        <span className="row small muted" style={{ gap: 6 }}>
-          {rating ? <span className="row" style={{ gap: 3 }}><Star size={14} fill="currentColor" />{Number(rating.avg_rating).toFixed(1)} ({rating.review_count})</span> : 'No ratings yet'}
-          {c.city && <span>· {c.city}</span>}
-        </span>
-        <VerifiedBadge status={c.verification_status} showUnverified={false} />
-      </span>
-      <ArrowRight size={18} />
-    </Link>
-  )
+  return <PartyCard side="buyer" company={{ ...c, rating }} />
 }

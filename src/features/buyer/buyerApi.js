@@ -70,12 +70,15 @@ export async function listMyBids(userId) {
   return [...best.values()].sort((a, b) => new Date(b.listing.auction_ends_at) - new Date(a.listing.auction_ends_at))
 }
 
-export async function getSeller(id) {
-  const [company, rating, reviews, listings] = await Promise.all([
-    supabase.from('companies').select('id, name, description, industry, company_size, website, city, region, logo_path, verification_status, created_at').eq('id', id).eq('is_seller', true).maybeSingle().then(unwrap),
+/** Public profile of a seller, or of a buyer (private buyers are only visible to sellers they write to). */
+export async function getProfile(id, selling) {
+  let company = supabase.from('companies').select('id, name, is_personal, description, industry, company_size, website, city, region, logo_path, verification_status, created_at').eq('id', id)
+  if (selling) company = company.eq('is_seller', true)
+  const [row, rating, reviews, listings] = await Promise.all([
+    company.maybeSingle().then(unwrap),
     supabase.from('company_ratings').select('avg_rating, review_count').eq('company_id', id).maybeSingle().then(unwrap),
     supabase.from('reviews').select('id, rating, comment, created_at, reviewer:companies!reviews_reviewer_company_id_fkey(name)').eq('reviewed_company_id', id).order('created_at', { ascending: false }).limit(20).then(unwrap),
-    open().eq('company_id', id).order('published_at', { ascending: false }).limit(60).then(unwrap),
+    selling ? open().eq('company_id', id).order('published_at', { ascending: false }).limit(60).then(unwrap) : [],
   ])
-  return { company, rating, reviews, listings }
+  return { company: row, rating, reviews, listings }
 }

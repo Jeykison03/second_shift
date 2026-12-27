@@ -49,6 +49,7 @@ export function ProductCard({ title, imageUrl, grade, priceCents, originalPriceC
         {companyName && (
           <div className="row xs" style={{ gap: 6, color: verified ? 'var(--success)' : 'var(--ink-500)', fontWeight: 600 }}>
             {verified && <ShieldCheck size={14} />} {companyName}
+            {rating === null && <span style={{ color: 'var(--ink-500)', fontWeight: 400 }}>No ratings yet</span>}
             {rating && <span className="row" style={{ gap: 3, color: 'var(--ink-700)' }}><Star size={13} fill="currentColor" />{Number(rating).toFixed(1)}</span>}
           </div>
         )}
