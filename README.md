@@ -4,9 +4,22 @@ B2B marketplace for used business electronics. Companies list laptops, monitors,
 
 Stack: React + Vite · Supabase (database, auth, storage) · GitHub Pages (demo) · Docker / Codespaces (dev).
 
-## Run it
+## Run it in GitHub Codespaces (no setup)
 
-First copy `.env.example` to `.env` and fill in the Supabase URL + publishable key.
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/Jeykison03/second_shift?ref=main)
+
+1. Click the button above, or on GitHub: **Code -> Codespaces -> Create codespace on main**.
+2. Wait a few minutes the first time. Packages are installed and the app starts by itself.
+3. The app opens in a preview. For a full browser tab, open the **Ports** tab and click the globe next to **5173**.
+
+There is nothing to fill in: `.devcontainer/demo.env` is copied to `.env` and connects to the project's Supabase.
+If the app isn't running, type `npm run dev` in the terminal.
+
+To use Docker inside the Codespace instead, stop the running app with Ctrl+C first (both use port 5173), then run `docker compose up`.
+
+## Run it on your computer
+
+First create the `.env` file: `cp .devcontainer/demo.env .env` uses the project's Supabase. For your own Supabase project, copy `.env.example` and fill in the URL + publishable key.
 
 **Docker (hot reload)**
 ```bash
@@ -25,8 +38,6 @@ docker compose --profile prod up --build web-prod
 npm install
 npm run dev
 ```
-
-**GitHub Codespaces:** open the repo in a Codespace; `.devcontainer/` installs everything. Then run `npm run dev`.
 
 **GitHub Pages:** `.github/workflows/deploy-pages.yml` deploys `main`. Set repo secrets `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, and choose *Settings → Pages → Source: GitHub Actions*.
 

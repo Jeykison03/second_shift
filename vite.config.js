@@ -11,6 +11,7 @@ export default defineConfig(({ mode }) => {
       host: true,          // listen on 0.0.0.0 so Docker / Codespaces can reach it
       port: 5173,
       strictPort: true,
+      allowedHosts: ['.app.github.dev'], // GitHub Codespaces
       watch: { usePolling: !!env.CHOKIDAR_USEPOLLING }, // file changes inside Docker on Windows
     },
     preview: { host: true, port: 4173 },
