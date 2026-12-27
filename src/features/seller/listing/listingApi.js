@@ -55,7 +55,7 @@ export async function saveListing({ form, status, companyId, photos, removedPhot
 
   // 3. price tiers: replace all
   unwrap(await supabase.from('listing_price_tiers').delete().eq('listing_id', listingId))
-  const tiers = form.bulk
+  const tiers = form.bulk && form.sale_type !== 'auction'
     ? form.tiers.filter((t) => t.min_quantity && t.price).map((t) => ({
       listing_id: listingId, min_quantity: Number.parseInt(t.min_quantity, 10), unit_price_cents: toCents(t.price),
     }))
@@ -86,7 +86,7 @@ export async function deleteListing(listing) {
 /** Copy a listing as a new draft (handy for similar bulk batches). Photos are not copied. */
 export async function duplicateListing(id, companyId) {
   const src = unwrap(await supabase.from('listings').select('*').eq('id', id).single())
-  const omit = ['id', 'created_at', 'updated_at', 'published_at', 'sold_at', 'view_count', 'search', 'confirmed_at', 'confirmed_by', 'created_by', 'data_wipe_certificate_path']
+  const omit = ['id', 'created_at', 'updated_at', 'published_at', 'sold_at', 'view_count', 'search', 'confirmed_at', 'confirmed_by', 'created_by', 'data_wipe_certificate_path', 'current_bid_cents', 'bid_count', 'removed_reason']
   const copy = Object.fromEntries(Object.entries(src).filter(([k]) => !omit.includes(k)))
   copy.title = `${src.title} (copy)`.slice(0, 140)
   copy.status = 'draft'
@@ -94,5 +94,6 @@ export async function duplicateListing(id, companyId) {
   copy.quantity_available = copy.quantity_total
   copy.data_wiped_confirmed = false
   copy.ownership_confirmed = false
+  copy.auction_ends_at = null // the seller picks a new end time
   return unwrap(await supabase.from('listings').insert(copy).select('id').single()).id
 }

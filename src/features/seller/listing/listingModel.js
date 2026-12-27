@@ -36,6 +36,12 @@ export const emptyListing = {
   price_includes_vat: true,
   price_negotiable: false,
   tiers: [], // [{ min_quantity: '10', price: '199.00' }]
+  sale_type: 'fixed', // 'fixed' | 'auction'
+  auction_start: '',
+  auction_increment: '',
+  auction_ends_at: '', // datetime-local string, e.g. 2026-12-20T18:00
+  bid_count: 0,
+  current_bid_cents: null,
   purchased_on: '',
   usage_months: '',
   usage_intensity: '',
@@ -57,6 +63,14 @@ export const emptyListing = {
 }
 
 const str = (v) => (v == null ? '' : String(v))
+
+/** ISO timestamp -> value for <input type="datetime-local"> in the user's time zone. */
+export function toLocalInput(iso) {
+  if (!iso) return ''
+  const d = new Date(iso)
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
 
 export function fromRow(row, tiers = []) {
   return {
@@ -83,6 +97,12 @@ export function fromRow(row, tiers = []) {
     price_includes_vat: row.price_includes_vat,
     price_negotiable: row.price_negotiable,
     tiers: tiers.sort((a, b) => a.min_quantity - b.min_quantity).map((t) => ({ min_quantity: str(t.min_quantity), price: fromCents(t.unit_price_cents) })),
+    sale_type: row.sale_type ?? 'fixed',
+    auction_start: fromCents(row.auction_start_cents),
+    auction_increment: fromCents(row.auction_min_increment_cents),
+    auction_ends_at: toLocalInput(row.auction_ends_at),
+    bid_count: row.bid_count ?? 0,
+    current_bid_cents: row.current_bid_cents ?? null,
     purchased_on: row.purchased_on ? row.purchased_on.slice(0, 7) : '',
     usage_months: str(row.usage_months),
     usage_intensity: row.usage_intensity ?? '',
@@ -117,7 +137,9 @@ export function toPayload(f, { isNew }) {
   const total = f.bulk ? Math.max(1, int(f.quantity_total) || 1) : 1
   let available = isNew ? total : int(f.quantity_available)
   if (available == null || available > total) available = total
-  const minOrder = f.bulk ? Math.min(total, Math.max(1, int(f.min_order_quantity) || 1)) : 1
+  const auction = f.sale_type === 'auction'
+  // an auction sells all units together as one lot
+  const minOrder = auction ? total : f.bulk ? Math.min(total, Math.max(1, int(f.min_order_quantity) || 1)) : 1
   return {
     category_id: int(f.category_id),
     title: f.title.trim(),
@@ -133,10 +155,15 @@ export function toPayload(f, { isNew }) {
     quantity_total: total,
     quantity_available: Math.max(0, available),
     min_order_quantity: minOrder,
-    unit_price_cents: toCents(f.price) ?? 0,
+    // for auctions the starting bid doubles as the listed price (whole lot)
+    unit_price_cents: (auction ? toCents(f.auction_start) : toCents(f.price)) ?? 0,
     original_price_cents: toCents(f.original_price),
     price_includes_vat: f.price_includes_vat,
-    price_negotiable: f.price_negotiable,
+    price_negotiable: auction ? false : f.price_negotiable,
+    sale_type: f.sale_type,
+    auction_start_cents: auction ? toCents(f.auction_start) : null,
+    auction_min_increment_cents: auction ? toCents(f.auction_increment) : null,
+    auction_ends_at: auction && f.auction_ends_at ? new Date(f.auction_ends_at).toISOString() : null,
     purchased_on: f.purchased_on ? `${f.purchased_on}-01` : null,
     usage_months: int(f.usage_months),
     usage_intensity: f.usage_intensity || null,
@@ -172,13 +199,25 @@ export function validate(f, { photos, category, forPublish }) {
   if (f.release_year && (f.release_year < 1990 || f.release_year > year + 1)) e.product.release_year = `Between 1990 and ${year + 1}.`
 
   // pricing
+  const auction = f.sale_type === 'auction'
   const price = toCents(f.price)
-  if (f.price !== '' && price == null) e.pricing.price = 'Enter a valid price.'
+  if (!auction && f.price !== '' && price == null) e.pricing.price = 'Enter a valid price.'
+  if (auction) {
+    const start = toCents(f.auction_start)
+    const step = toCents(f.auction_increment)
+    if (f.auction_start !== '' && (start == null || start <= 0)) e.pricing.auction_start = 'Enter a valid starting bid.'
+    if (f.auction_increment !== '' && (step == null || step <= 0)) e.pricing.auction_increment = 'Enter a valid amount.'
+    if (f.auction_ends_at && f.bid_count === 0) {
+      const ms = new Date(f.auction_ends_at).getTime() - Date.now()
+      if (Number.isNaN(ms) || ms < 60 * 60 * 1000) e.pricing.auction_ends_at = 'The auction must run at least 1 hour from now.'
+      else if (ms > 30 * 24 * 60 * 60 * 1000) e.pricing.auction_ends_at = 'An auction can run for at most 30 days.'
+    }
+  }
   const total = int(f.quantity_total)
   if (f.bulk && (!total || total < 2)) e.pricing.quantity_total = 'Bulk listings need at least 2 units.'
   if (f.bulk && int(f.min_order_quantity) > total) e.pricing.min_order_quantity = 'Cannot be more than the total quantity.'
   if (f.original_price && toCents(f.original_price) == null) e.pricing.original_price = 'Enter a valid price.'
-  f.tiers.forEach((t, i) => {
+  if (!auction) f.tiers.forEach((t, i) => {
     const q = int(t.min_quantity)
     if (!q || q < 2 || (total && q > total)) e.pricing[`tier_${i}`] = `Quantity must be between 2 and ${total || 'the total'}.`
     else if (toCents(t.price) == null) e.pricing[`tier_${i}`] = 'Enter a unit price for this tier.'
@@ -191,7 +230,11 @@ export function validate(f, { photos, category, forPublish }) {
   if (f.returns_accepted && !int(f.return_window_days)) e.usage.return_window_days = 'How many days can buyers return it?'
 
   if (forPublish) {
-    if (!price || price <= 0) e.pricing.price = 'Set a price per unit.'
+    if (auction) {
+      if (!toCents(f.auction_start)) e.pricing.auction_start = 'Set a starting bid.'
+      if (!toCents(f.auction_increment)) e.pricing.auction_increment = 'Set the minimum bid increase.'
+      if (!f.auction_ends_at) e.pricing.auction_ends_at = 'Choose when the auction ends.'
+    } else if (!price || price <= 0) e.pricing.price = 'Set a price per unit.'
     for (const field of category?.spec_schema ?? []) {
       if (field.required && (f.specs[field.key] === undefined || f.specs[field.key] === '' || f.specs[field.key] === null)) {
         e.specs[field.key] = `${field.label} is required.`

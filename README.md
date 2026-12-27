@@ -67,3 +67,19 @@ supabase/
 - Use `<ProductCard>` from `components/ui` so cards look identical on both sides.
 - Photo URLs: `publicUrl(BUCKETS.listingPhotos, path)` from `lib/storage.js`.
 - Approving a verification (demo): set `status = 'verified'` on the row in `seller_verifications` (Supabase table editor) — the badge updates automatically.
+
+## Admin side
+
+Admins use the normal login page and land on `/admin`. There is no way to register as an admin, and an
+admin account can't sell or buy. To add one:
+
+1. Supabase dashboard -> Authentication -> Users -> Add user -> Create new user (email, strong password, auto confirm).
+2. SQL editor:
+
+```sql
+insert into public.platform_admins (user_id)
+select id from auth.users where email = 'person@example.com';
+```
+
+An account that belongs to a company is refused. Delete the row to take the access away.
+Every admin action is checked and logged in the database, the pages are in `src/features/admin`.

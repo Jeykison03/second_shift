@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
-  Archive, BadgeCheck, Copy, Eye, ImageIcon, Inbox, MoreHorizontal, Package, Pencil, Play, Plus, Rocket, Search,
+  Archive, BadgeCheck, Copy, Eye, Gavel, ImageIcon, Inbox, MoreHorizontal, Package, Pencil, Play, Plus, Rocket, Search,
   ShieldCheck, Tag, Trash2,
 } from 'lucide-react'
 import { supabase, unwrap } from '../../lib/supabase'
-import { errorMessage, formatPrice, timeAgo } from '../../lib/format'
+import { errorMessage, formatPrice, timeAgo, timeLeft } from '../../lib/format'
 import { publicUrl } from '../../lib/storage'
 import { BUCKETS, LISTING_STATUS } from '../../lib/constants'
 import { useAuth } from '../../context/AuthContext'
 import {
   Alert, Button, Card, EmptyState, GradeBadge, Input, Modal, Spinner, StatusBadge, useToast,
 } from '../../components/ui'
+import { ListingDetailsModal } from '../../components/listing/ListingDetailsModal'
 import { PageHeader } from './PageHeader'
 import { deleteListing, duplicateListing, setListingStatus } from './listing/listingApi'
 
@@ -35,12 +36,13 @@ export default function DashboardPage() {
   const [query, setQuery] = useState('')
   const [selling, setSelling] = useState(null)   // listing in "mark as sold" modal
   const [deleting, setDeleting] = useState(null) // listing in delete modal
+  const [viewing, setViewing] = useState(null)   // listing id shown in the details pop-up
 
   const load = useCallback(async () => {
     try {
       const [rows, reqs] = await Promise.all([
         supabase.from('listings')
-          .select('id, title, status, condition_grade, unit_price_cents, quantity_total, quantity_available, view_count, updated_at, published_at, data_wiped_confirmed, ownership_confirmed, data_wipe_certificate_path, photos:listing_photos(storage_path, is_cover, position)')
+          .select('id, title, status, condition_grade, unit_price_cents, quantity_total, quantity_available, view_count, updated_at, published_at, data_wiped_confirmed, ownership_confirmed, data_wipe_certificate_path, sale_type, auction_start_cents, current_bid_cents, bid_count, auction_ends_at, photos:listing_photos(storage_path, is_cover, position)')
           .eq('company_id', company.id)
           .order('updated_at', { ascending: false })
           .then(unwrap),
@@ -67,7 +69,10 @@ export default function DashboardPage() {
     return {
       active: counts.active ?? 0,
       units: live.reduce((s, l) => s + l.quantity_available, 0),
-      value: live.reduce((s, l) => s + l.quantity_available * l.unit_price_cents, 0),
+      // auctions count once (whole lot) at the current or starting bid
+      value: live.reduce((s, l) => s + (l.sale_type === 'auction'
+        ? (l.current_bid_cents ?? l.auction_start_cents ?? 0)
+        : l.quantity_available * l.unit_price_cents), 0),
       views: (listings ?? []).reduce((s, l) => s + l.view_count, 0),
     }
   }, [listings, counts])
@@ -142,11 +147,12 @@ export default function DashboardPage() {
           )
         ) : (
           <div>
-            {visible.map((l) => <ListingRow key={l.id} listing={l} actions={actions} onSold={setSelling} onDelete={setDeleting} />)}
+            {visible.map((l) => <ListingRow key={l.id} listing={l} actions={actions} onSold={setSelling} onDelete={setDeleting} onOpen={() => setViewing(l.id)} />)}
           </div>
         )}
       </Card>
 
+      {viewing && <ListingDetailsModal listingId={viewing} onClose={() => setViewing(null)} editTo={`/seller/listings/${viewing}/edit`} />}
       {selling && <SoldModal listing={selling} onClose={() => setSelling(null)} onDone={() => { setSelling(null); load() }} />}
       {deleting && (
         <Modal open title="Delete listing?" onClose={() => setDeleting(null)}
@@ -171,23 +177,33 @@ function Stat({ icon: Icon, label, value, highlight }) {
   )
 }
 
-function ListingRow({ listing: l, actions, onSold, onDelete }) {
+function ListingRow({ listing: l, actions, onSold, onDelete, onOpen }) {
   const [menu, setMenu] = useState(false)
   const cover = [...(l.photos ?? [])].sort((a, b) => Number(b.is_cover) - Number(a.is_cover) || a.position - b.position)[0]
   const img = publicUrl(BUCKETS.listingPhotos, cover?.storage_path)
   const live = l.status === 'active' || l.status === 'reserved'
+  const auction = l.sale_type === 'auction'
 
   return (
     <div className="listing-row fade-in">
-      <div className="listing-thumb">{img ? <img src={img} alt="" loading="lazy" /> : <ImageIcon size={24} />}</div>
+      <button type="button" className="listing-thumb" onClick={onOpen} aria-label={`View ${l.title}`}>{img ? <img src={img} alt="" loading="lazy" /> : <ImageIcon size={24} />}</button>
       <div style={{ minWidth: 0 }}>
         <div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
-          <span className="listing-title">{l.title}</span>
+          <button type="button" className="listing-title link-btn" onClick={onOpen}>{l.title}</button>
         </div>
         <div className="listing-meta">
           <StatusBadge status={l.status} />
           <GradeBadge grade={l.condition_grade} />
-          <strong style={{ color: 'var(--ink-900)' }}>{formatPrice(l.unit_price_cents)}{l.quantity_total > 1 && <span className="muted" style={{ fontWeight: 400 }}> / unit</span>}</strong>
+          {auction ? (
+            <span className="row" style={{ gap: 4 }}>
+              <Gavel size={14} />
+              <strong style={{ color: 'var(--ink-900)' }}>{formatPrice(l.current_bid_cents ?? l.auction_start_cents)}</strong>
+              {l.bid_count ? `· ${l.bid_count} bid${l.bid_count === 1 ? '' : 's'}` : '· starting bid'}
+              {l.auction_ends_at && live && ` · ${timeLeft(l.auction_ends_at)}`}
+            </span>
+          ) : (
+            <strong style={{ color: 'var(--ink-900)' }}>{formatPrice(l.unit_price_cents)}{l.quantity_total > 1 && <span className="muted" style={{ fontWeight: 400 }}> / unit</span>}</strong>
+          )}
           <span>{l.quantity_total > 1 ? `${l.quantity_available} of ${l.quantity_total} left` : l.quantity_available ? '1 item' : 'Sold out'}</span>
           {live && <span className="row" style={{ gap: 4 }}><Eye size={14} />{l.view_count}</span>}
           <span className="xs">Updated {timeAgo(l.updated_at)}</span>

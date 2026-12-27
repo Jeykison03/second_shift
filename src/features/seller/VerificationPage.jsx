@@ -5,7 +5,7 @@ import { errorMessage, timeAgo } from '../../lib/format'
 import { signedUrl } from '../../lib/storage'
 import { BUCKETS, VERIFICATION_DOC_TYPES } from '../../lib/constants'
 import { useAuth } from '../../context/AuthContext'
-import { Alert, Badge, Button, Card, EmptyState, Spinner, VerifiedBadge, useToast } from '../../components/ui'
+import { Alert, Button, Card, EmptyState, Spinner, VerifiedBadge, useToast } from '../../components/ui'
 import { VerificationWizard } from './VerificationWizard'
 import { PageHeader } from './PageHeader'
 
@@ -77,7 +77,6 @@ export default function VerificationPage() {
             </div>
           )}
         </Card>
-        {status === 'pending' && <p className="xs muted"><Badge>Demo note</Badge> A platform admin approves requests by setting the status to “verified” in the seller_verifications table.</p>}
       </div>
     </>
   )

@@ -198,6 +198,10 @@ export default function ListingEditorPage() {
           <ProductCard
             title={form.title} imageUrl={photos[0]?.previewUrl} grade={form.condition_grade}
             priceCents={toCents(form.price)} originalPriceCents={toCents(form.original_price)}
+            auction={form.sale_type === 'auction' ? {
+              startCents: toCents(form.auction_start), currentBidCents: form.current_bid_cents,
+              bidCount: form.bid_count, endsAt: form.auction_ends_at ? new Date(form.auction_ends_at) : null,
+            } : undefined}
             quantity={form.bulk ? Number(form.quantity_available) || Number(form.quantity_total) : 1}
             minOrder={Number(form.min_order_quantity)} city={location?.city ?? company.city}
             verified={company.verification_status === 'verified'} companyName={company.name}

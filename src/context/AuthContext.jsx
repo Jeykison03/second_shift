@@ -5,10 +5,12 @@ import { supabase } from '../lib/supabase'
  * Shared auth state for seller + buyer side.
  *  - user / session: Supabase auth
  *  - profile: public.profiles row
- *  - accountType: 'seller' | 'buyer' (public.profiles.account_type, chosen at registration, fixed)
+ *  - accountType: 'seller' | 'buyer' | 'admin' (public.profiles.account_type, chosen at registration, fixed)
  *    Sellers may also browse the buyer side; buyers can't open the seller side.
  *  - companies: companies the user belongs to (with role)
  *  - company: the active company
+ *  - isAdmin: listed in public.platform_admins (added in the SQL editor, never from the app)
+ *  - suspension: { reason, created_at } when an admin suspended this user
  */
 const AuthCtx = createContext(null)
 const ACTIVE_KEY = 'secondshift.activeCompany'
@@ -18,6 +20,8 @@ export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(null)
   const [companies, setCompanies] = useState([])
   const [activeId, setActiveId] = useState(() => localStorage.getItem(ACTIVE_KEY))
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [suspension, setSuspension] = useState(null)
   const [loading, setLoading] = useState(true)
 
   const user = session?.user ?? null
@@ -26,11 +30,15 @@ export function AuthProvider({ children }) {
 
   const loadUserData = useCallback(async (uid) => {
     loadedUid.current = uid ?? null
-    if (!uid) { setProfile(null); setCompanies([]); return }
-    const [{ data: prof }, { data: members }] = await Promise.all([
+    if (!uid) { setProfile(null); setCompanies([]); setIsAdmin(false); setSuspension(null); return }
+    const [{ data: prof }, { data: members }, { data: admin }, { data: suspended }] = await Promise.all([
       supabase.from('profiles').select('*').eq('id', uid).maybeSingle(),
       supabase.from('company_members').select('role, company:companies(*)').eq('user_id', uid),
+      supabase.from('platform_admins').select('user_id').eq('user_id', uid).maybeSingle(),
+      supabase.from('user_suspensions').select('reason, created_at').eq('user_id', uid).maybeSingle(),
     ])
+    setIsAdmin(!!admin)
+    setSuspension(suspended ?? null)
     setProfile(prof)
     setCompanies((members ?? []).filter((m) => m.company).map((m) => ({ ...m.company, role: m.role })))
   }, [])
@@ -68,6 +76,8 @@ export function AuthProvider({ children }) {
     profile,
     companies,
     company,
+    isAdmin,
+    suspension,
     accountType: profile?.account_type ?? (user?.user_metadata?.account_type === 'seller' ? 'seller' : 'buyer'),
     refresh: () => loadUserData(user?.id),
     selectCompany: (id) => { localStorage.setItem(ACTIVE_KEY, id); setActiveId(id) },
@@ -75,7 +85,7 @@ export function AuthProvider({ children }) {
       await supabase.auth.signOut()
       localStorage.removeItem(ACTIVE_KEY)
     },
-  }), [loading, session, user, profile, companies, company, loadUserData])
+  }), [loading, session, user, profile, companies, company, isAdmin, suspension, loadUserData])
 
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>
 }
@@ -87,7 +97,8 @@ export function useAuth() {
 }
 
 /** Where a signed-in user should land. */
-export function homePathFor({ accountType, companies }) {
+export function homePathFor({ isAdmin, accountType, companies }) {
+  if (isAdmin) return '/admin'
   if (accountType === 'seller') return companies.length ? '/seller' : '/seller/setup'
   return '/buyer'
 }
