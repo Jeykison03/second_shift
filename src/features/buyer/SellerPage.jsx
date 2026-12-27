@@ -5,24 +5,26 @@ import { useAuth } from '../../context/AuthContext'
 import { errorMessage, initials, timeAgo } from '../../lib/format'
 import { publicUrl } from '../../lib/storage'
 import { BUCKETS } from '../../lib/constants'
-import { Alert, Button, Card, EmptyState, Spinner, VerifiedBadge } from '../../components/ui'
+import { Alert, Badge, Button, Card, EmptyState, Spinner, VerifiedBadge } from '../../components/ui'
 import { ReportModal } from '../../components/report/ReportForm'
-import { Stars } from '../trade/DealPanel'
-import { getSeller } from './buyerApi'
+import { Stars } from '../trade/Rating'
+import { getProfile } from './buyerApi'
 import { ListingCard } from './ListingCard'
 
-export default function SellerPage() {
+/** Profile with ratings. side: who is looking, so buyers see a seller with listings and sellers see a buyer. */
+export default function SellerPage({ side = 'buyer' }) {
+  const selling = side === 'buyer'
   const { id } = useParams()
   const { user, companies } = useAuth()
   const [data, setData] = useState(null)
   const [error, setError] = useState(null)
   const [reporting, setReporting] = useState(false)
-  useEffect(() => { setData(null); setError(null); getSeller(id).then(setData, (e) => setError(errorMessage(e))) }, [id])
+  useEffect(() => { setData(null); setError(null); getProfile(id, selling).then(setData, (e) => setError(errorMessage(e))) }, [id, selling])
 
   if (error) return <Alert tone="danger">{error}</Alert>
   if (!data) return <Spinner center />
   const { company: c, rating, reviews, listings } = data
-  if (!c) return <EmptyState icon={Store} title="Seller not found" action={<Button to="/buyer">Browse devices</Button>} />
+  if (!c) return <EmptyState icon={Store} title={selling ? 'Seller not found' : 'Buyer not found'} action={<Button to={selling ? '/buyer' : '/seller/messages'}>{selling ? 'Browse devices' : 'Orders & messages'}</Button>} />
   const logo = publicUrl(BUCKETS.companyLogos, c.logo_path)
   const site = c.website && (/^https?:\/\//i.test(c.website) ? c.website : `https://${c.website}`)
 
@@ -33,6 +35,7 @@ export default function SellerPage() {
         <div className="stack-sm">
           <h1>{c.name}</h1>
           <div className="row" style={{ gap: 12 }}>
+            {!selling && <Badge tone="neutral">{c.is_personal ? 'Private buyer' : 'Buyer'}</Badge>}
             <VerifiedBadge status={c.verification_status} showUnverified={false} />
             {rating ? <span className="row small" style={{ gap: 6 }}><Stars value={rating.avg_rating} /><strong>{Number(rating.avg_rating).toFixed(1)}</strong><span className="muted">{rating.review_count} {rating.review_count === 1 ? 'rating' : 'ratings'}</span></span> : <span className="small muted">No ratings yet</span>}
           </div>
@@ -47,14 +50,14 @@ export default function SellerPage() {
         {user && !companies.some((x) => x.id === c.id) && <Button size="sm" variant="ghost" icon={Flag} onClick={() => setReporting(true)}>Report</Button>}
       </section>
 
-      <section className="stack">
+      {selling && <section className="stack">
         <h2>For sale ({listings.length})</h2>
         {listings.length ? <div className="card-grid wide">{listings.map((l) => <ListingCard key={l.id} card={l} />)}</div>
           : <EmptyState icon={Package} title="Nothing for sale right now">Look again later.</EmptyState>}
-      </section>
+      </section>}
 
-      {reviews.length > 0 && (
-        <Card title="Ratings">
+      <Card title="Ratings">
+        {!reviews.length ? <p className="muted">Nobody has rated {c.name} yet. Ratings are possible after a completed order.</p> : (
           <ul className="report-list">
             {reviews.map((r) => (
               <li key={r.id}>
@@ -64,9 +67,9 @@ export default function SellerPage() {
               </li>
             ))}
           </ul>
-        </Card>
-      )}
-      {reporting && <ReportModal side="buyer" target={{ kind: 'company', id: c.id, name: c.name }} onClose={() => setReporting(false)} />}
+        )}
+      </Card>
+      {reporting && <ReportModal side={side} target={{ kind: 'company', id: c.id, name: c.name }} onClose={() => setReporting(false)} />}
     </div>
   )
 }

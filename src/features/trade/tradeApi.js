@@ -4,17 +4,27 @@ import { supabase, unwrap } from '../../lib/supabase'
 const sideColumn = (side) => (side === 'buyer' ? 'buyer_company_id' : 'seller_company_id')
 const PHOTOS = 'photos:listing_photos(storage_path, is_cover, position)'
 
+/** Company id -> { avg_rating, review_count } */
+export async function listRatings(companyIds) {
+  const unique = [...new Set(companyIds.filter(Boolean))]
+  if (!unique.length) return new Map()
+  const rows = unwrap(await supabase.from('company_ratings').select('company_id, avg_rating, review_count').in('company_id', unique))
+  return new Map(rows.map((r) => [r.company_id, r]))
+}
+
 export async function listConversations(side, ids) {
   if (!ids.length) return []
-  return unwrap(await supabase.from('conversations')
+  const rows = unwrap(await supabase.from('conversations')
     .select(`id, listing_id, listing_title, last_message, last_message_at,
-      buyer:companies!conversations_buyer_company_id_fkey(id, name, is_personal, logo_path),
+      buyer:companies!conversations_buyer_company_id_fkey(id, name, is_personal, logo_path, city),
       seller:companies!conversations_seller_company_id_fkey(id, name, logo_path, verification_status, city),
       listing:listings(id, title, status, sale_type, price_negotiable, ${PHOTOS}),
-      orders:purchase_requests(id, status, quantity, total_cents, counter_unit_price_cents, is_auction, created_at,
-        pickups(id, status, scheduled_for, proposed_by_side))`)
+      orders:purchase_requests(id, status, quantity, total_cents, counter_unit_price_cents, is_auction, created_at, completed_at, buyer_company_id, seller_company_id,
+        pickups(id, status, scheduled_for, proposed_by_side), reviews(reviewer_company_id, rating))`)
     .in(sideColumn(side), ids).order('last_message_at', { ascending: false, nullsFirst: false }).limit(200))
-    .map((c) => ({ ...c, order: newest(c.orders) }))
+  const other = side === 'buyer' ? 'seller' : 'buyer'
+  const ratings = await listRatings(rows.map((c) => c[other]?.id))
+  return rows.map((c) => ({ ...c, order: newest(c.orders), [other]: c[other] && { ...c[other], rating: ratings.get(c[other].id) ?? null } }))
 }
 const newest = (rows) => [...(rows ?? [])].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0] ?? null
 

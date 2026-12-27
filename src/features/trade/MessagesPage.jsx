@@ -9,6 +9,7 @@ import { Alert, Badge, Button, EmptyState, Spinner } from '../../components/ui'
 import { getOrder, listConversations, listMessages, markConversationRead, markNotificationsRead, sendMessage } from './tradeApi'
 import { usePolling, useTrade } from './useTrade'
 import { DealPanel } from './DealPanel'
+import { RatingText, profilePath } from './Rating'
 
 const FILTERS = [['all', 'All'], ['open', 'Open orders'], ['unread', 'Unread']]
 const isOpen = (c) => ['pending', 'accepted'].includes(c.order?.status)
@@ -17,6 +18,8 @@ export function coverUrl(photos) {
   const cover = [...(photos ?? [])].sort((a, b) => Number(b.is_cover) - Number(a.is_cover) || a.position - b.position)[0]
   return publicUrl(BUCKETS.listingPhotos, cover?.storage_path)
 }
+
+export const ratedBy = (order, side) => order.reviews?.find((r) => r.reviewer_company_id === order[`${side}_company_id`])
 
 /** What has to happen next, from this side's point of view. mine: it is this side's turn. */
 export function nextStep(order, side) {
@@ -34,6 +37,7 @@ export function nextStep(order, side) {
     if (terms.status === 'proposed') return terms.proposed_by_side === side ? { text: `Waiting for the ${other}`, tone: 'warning' } : mine('Confirm the pickup')
     return { text: `Pickup ${new Date(terms.scheduled_for).toLocaleDateString('en-LK', { day: 'numeric', month: 'short' })}`, tone: 'success' }
   }
+  if (order.status === 'completed' && !ratedBy(order, side)) return mine(`Rate the ${other}`)
   return { text: ORDER_STATUS[order.status].label, tone: ORDER_STATUS[order.status].tone }
 }
 
@@ -77,6 +81,7 @@ export default function MessagesPage({ side }) {
                     <span className="listing-thumb">{img ? <img src={img} alt="" loading="lazy" /> : <ImageIcon size={20} />}</span>
                     <span className="inbox-text">
                       <span className="inbox-top"><strong>{other?.name ?? 'Deleted account'}</strong><time className="xs muted">{timeAgo(c.last_message_at)}</time></span>
+                      {other && <span className="xs"><RatingText rating={other.rating} /></span>}
                       <span className="inbox-title">{c.listing?.title ?? c.listing_title}</span>
                       <span className="inbox-last">{c.last_message}</span>
                       {step && <Badge tone={step.tone}>{step.text}</Badge>}
@@ -148,7 +153,7 @@ function Chat({ side, conversation: c, onChange }) {
           <Link to={`/${side}/messages`} className="icon-link chat-back" aria-label="All messages"><ArrowLeft /></Link>
           <span className="avatar">{initials(other?.name)}</span>
           <div className="chat-who">
-            <strong>{other?.name}{side === 'buyer' && c.seller?.verification_status === 'verified' && <ShieldCheck size={15} aria-label="Verified seller" />}</strong>
+            <span className="chat-name">{other ? <Link to={profilePath(side, other.id)}>{other.name}</Link> : 'Deleted account'}{side === 'buyer' && c.seller?.verification_status === 'verified' && <ShieldCheck size={15} aria-label="Verified seller" />}{other && <RatingText rating={other.rating} />}</span>
             {c.listing_id ? <Link to={side === 'buyer' ? `/buyer/messages/${c.id}?item=${c.listing_id}` : `/seller?view=${c.listing_id}`} className="small">{title}</Link> : <span className="small muted">{title} (deleted)</span>}
           </div>
         </header>

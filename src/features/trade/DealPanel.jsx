@@ -1,14 +1,22 @@
 import { useEffect, useState } from 'react'
-import { Banknote, CalendarClock, Check, CheckCircle2, MapPin, PackageCheck, Phone, ShieldAlert, Star, Wrench } from 'lucide-react'
+import { Banknote, CalendarClock, Check, CheckCircle2, MapPin, PackageCheck, Phone, ShieldAlert, Wrench } from 'lucide-react'
 import { errorMessage, formatDateTime, formatPrice, toCents } from '../../lib/format'
 import { INSPECTIONS, ORDER_STATUS, PAYMENT_METHODS, optionLabel } from '../../lib/constants'
 import { Alert, Badge, Button, Input, Modal, Select, Spinner, Textarea, useToast } from '../../components/ui'
 import { addReview, confirmTerms, orderAction, orderContact, pickupLocations, proposeTerms } from './tradeApi'
+import { PartyCard, RatingForm, Stars } from './Rating'
 
 const STEPS = ['Request', 'Accepted', 'Pickup agreed', 'Done']
 
+/** Who the other side is, then the order. */
+export function DealPanel(props) {
+  const { side, conversation: c } = props
+  const company = side === 'buyer' ? c.seller : c.buyer
+  return <>{company && <div className="deal-party"><PartyCard side={side} company={company} /></div>}<Order {...props} /></>
+}
+
 /** The order next to a chat: price, answer, pickup, payment, testing and rating. */
-export function DealPanel({ side, conversation: c, order: o, onChange }) {
+function Order({ side, conversation: c, order: o, onChange }) {
   const toast = useToast()
   const [busy, setBusy] = useState(null)
   const [error, setError] = useState(null)
@@ -220,27 +228,13 @@ function CounterModal({ order, busy, error, onClose, onSubmit }) {
 }
 
 function Rating({ order, mine, other, busy, onSubmit }) {
-  const [stars, setStars] = useState(0)
-  const [text, setText] = useState('')
   const given = order.reviews.find((r) => r.reviewer_company_id === mine)
   const got = order.reviews.find((r) => r.reviewer_company_id !== mine)
   return (
     <section className="deal-terms stack">
-      {given ? <div><h3>Your rating</h3><Stars value={given.rating} />{given.comment && <p className="small">{given.comment}</p>}</div> : (
-        <form className="stack-sm" onSubmit={(e) => { e.preventDefault(); if (stars) onSubmit(stars, text) }}>
-          <h3>How was the {other}?</h3>
-          <div className="star-input" role="radiogroup" aria-label="Stars">
-            {[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" role="radio" aria-checked={stars === n} aria-label={`${n} star${n > 1 ? 's' : ''}`} className={n <= stars ? 'is-on' : ''} onClick={() => setStars(n)}><Star fill={n <= stars ? 'currentColor' : 'none'} /></button>)}
-          </div>
-          <Textarea label="Comment" rows={2} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} hint="Optional. Everyone can read it." />
-          <Button type="submit" variant="primary" loading={busy} disabled={!stars}>Send rating</Button>
-        </form>
-      )}
+      {given ? <div><h3>Your rating</h3><Stars value={given.rating} />{given.comment && <p className="small">{given.comment}</p>}</div>
+        : <RatingForm label={`How was the ${other}?`} busy={busy} onSubmit={onSubmit} />}
       {got && <div><h3>The {other} rated you</h3><Stars value={got.rating} />{got.comment && <p className="small">{got.comment}</p>}</div>}
     </section>
   )
-}
-
-export function Stars({ value }) {
-  return <span className="stars" role="img" aria-label={`${value} of 5 stars`}>{[1, 2, 3, 4, 5].map((n) => <Star key={n} size={16} fill={n <= Math.round(value) ? 'currentColor' : 'none'} />)}</span>
 }

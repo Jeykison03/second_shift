@@ -149,17 +149,4 @@
 
 /* ---------- Landing ---------- */
 .landing-nav { display: flex; justify-content: space-between; align-items: center; padding: var(--s-4) var(--s-5); max-width: var(--content-max); margin: 0 auto; }
-.hero { max-width: var(--content-max); margin: 0 auto; padding: var(--s-10) var(--s-5) var(--s-16); display: grid; gap: var(--s-10); align-items: center; }
-.hero h1 { font-size: clamp(2.1rem, 5vw, 3.6rem); letter-spacing: -0.035em; line-height: 1.05; }
-.hero h1 em { font-style: normal; color: var(--brand-600); }
-.hero-lead { font-size: var(--text-lg); color: var(--ink-500); max-width: 540px; margin-top: var(--s-5); }
-.hero-visual {
-  border-radius: var(--radius-xl); padding: var(--s-6); min-height: 340px;
-  background: radial-gradient(600px 300px at 80% 0%, rgba(183,241,113,0.35), transparent 60%), linear-gradient(160deg, var(--brand-600), var(--brand-900));
-  display: grid; gap: var(--s-4); align-content: center;
-}
-.hero-visual .card { max-width: 340px; }
-.hero-visual .card:nth-child(2) { margin-left: auto; }
-@media (min-width: 960px) { .hero { grid-template-columns: 1.1fr 1fr; padding-top: var(--s-16); } }
-.features { max-width: var(--content-max); margin: 0 auto; padding: 0 var(--s-5) var(--s-16); }
 .feature-icon { width: 44px; height: 44px; border-radius: var(--radius); background: var(--brand-50); color: var(--brand-600); display: grid; place-items: center; }

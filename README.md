@@ -52,7 +52,9 @@ supabase/
 
 1. **Register** (same for everyone) → 2. **Choose** “I want to sell” / “I want to buy” (stored in `user_metadata.account_type`)
 3. Sellers → **create company** → **seller dashboard** (`/#/seller`)
-4. Buyers → `/#/buyer` (visitors can browse there without an account)
+4. Buyers → `/#/buyer`
+
+Visitors start on the buyer side (`/` opens `/#/buyer`) and only sign in to buy, bid, save or write. Sellers can switch between both sides.
 
 ## Seller side (done)
 

@@ -43,6 +43,7 @@ function Shell() {
         <Logo to="/seller" />
         <div className="topbar-right">
           <Badge tone="brand" className="mode-pill">Seller</Badge>
+          <Button size="sm" icon={Repeat} to="/buyer" className="mode-pill">Buyer side</Button>
           <Button variant="primary" size="sm" icon={Plus} to="/seller/listings/new" className="mode-pill">New listing</Button>
           <NotificationBell />
           <UserMenu />
@@ -125,7 +126,7 @@ function UserMenu() {
           <button className="menu-item" role="menuitem" onClick={() => { setOpen(false); navigate('/seller/company') }}><Building2 />Company profile</button>
           <button className="menu-item" role="menuitem" onClick={() => { setOpen(false); navigate('/seller/verification') }}><ShieldCheck />Verification</button>
           <button className="menu-item" role="menuitem" onClick={() => { setOpen(false); navigate('/seller/reports') }}><Flag />Report a problem</button>
-          <button className="menu-item" role="menuitem" onClick={() => navigate('/buyer')}><Repeat />Switch to buying</button>
+          <button className="menu-item" role="menuitem" onClick={() => navigate('/buyer')}><Repeat />Buyer side</button>
           <button className="menu-item" role="menuitem" onClick={signOut}><LogOut />Log out</button>
         </div>
       )}

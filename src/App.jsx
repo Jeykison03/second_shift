@@ -1,8 +1,7 @@
 import { Suspense, lazy } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Spinner } from './components/ui'
-import { RequireAdmin, RequireTrader, RequireAuth, RequireSeller, RedirectIfAuthed } from './features/auth/guards'
-import LandingPage from './pages/LandingPage'
+import { RequireAdmin, RequireTrader, RequireAuth, RequireSeller, RedirectIfAuthed, StartPage } from './features/auth/guards'
 import NotFoundPage from './pages/NotFoundPage'
 import LoginPage from './features/auth/LoginPage'
 import RegisterPage from './features/auth/RegisterPage'
@@ -14,6 +13,7 @@ import ListingEditorPage from './features/seller/listing/ListingEditorPage'
 import CompanyProfilePage from './features/seller/CompanyProfilePage'
 import VerificationPage from './features/seller/VerificationPage'
 import PickupLocationsPage from './features/seller/PickupLocationsPage'
+import SellerPage from './features/buyer/SellerPage'
 import SellerReportsPage from './features/seller/ReportsPage'
 import { HelpChat } from './features/help/HelpChat'
 import MessagesPage from './features/trade/MessagesPage'
@@ -26,7 +26,8 @@ export default function App() {
   return (
     <>
       <Routes>
-        <Route path="/" element={<LandingPage />} />
+        {/* Visitors start on the buyer side, signed-in users on their own side */}
+        <Route path="/" element={<StartPage />} />
 
         {/* Shared auth (same for buyers and sellers) */}
         <Route element={<RedirectIfAuthed />}>
@@ -62,6 +63,7 @@ export default function App() {
                 <Route path="verification" element={<VerificationPage />} />
                 <Route path="pickup-locations" element={<PickupLocationsPage />} />
                 <Route path="messages/:id?" element={<MessagesPage side="seller" />} />
+                <Route path="buyers/:id" element={<SellerPage side="seller" />} />
                 <Route path="reports" element={<SellerReportsPage side="seller" />} />
                 <Route path="account" element={<Navigate to="/seller/company" replace />} />
               </Route>

@@ -170,7 +170,7 @@ function AccountSection() {
 
       <Card title="Buying" description="Sellers can also buy. Switch to the buyer side to browse devices from other companies.">
         <div className="row">
-          <Button icon={Repeat} onClick={() => navigate('/buyer')}>Switch to buying</Button>
+          <Button icon={Repeat} onClick={() => navigate('/buyer')}>Buyer side</Button>
           <Button variant="danger" icon={LogOut} onClick={signOut}>Log out</Button>
         </div>
       </Card>

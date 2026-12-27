@@ -43,7 +43,7 @@ function Shell() {
           <Logo to="/buyer" />
           <SearchBox />
           <div className="market-actions">
-            {seller && <Button size="sm" icon={Store} to={companies.length ? '/seller' : '/seller/setup'} className="only-wide">Back to selling</Button>}
+            {seller && <Button size="sm" icon={Store} to={companies.length ? '/seller' : '/seller/setup'} className="only-wide">Seller side</Button>}
             {user ? (
               <>
                 <NavLink to="/buyer/saved" className="icon-link only-wide" aria-label="Saved"><Heart /></NavLink>
@@ -147,12 +147,12 @@ function AccountMenu({ seller }) {
             <div style={{ fontWeight: 650, color: 'var(--ink-900)' }}>{name}</div>
             <div className="xs muted">{company && !company.is_personal ? company.name : 'Private buyer'}</div>
           </div>
-          <button className="menu-item" onClick={go('/buyer/orders')}><Package />Orders & bids</button>
+          <button className="menu-item" onClick={go('/buyer/orders')}><Package />Orders</button>
           <button className="menu-item" onClick={go('/buyer/messages')}><MessageCircle />Messages</button>
           <button className="menu-item" onClick={go('/buyer/saved')}><Heart />Saved</button>
           <button className="menu-item" onClick={go('/buyer/settings')}><Settings />Settings</button>
           <button className="menu-item" onClick={go('/buyer/reports')}><Flag />Report a problem</button>
-          {seller && <button className="menu-item" onClick={go(companies.length ? '/seller' : '/seller/setup')}><Store />Back to selling</button>}
+          {seller && <button className="menu-item" onClick={go(companies.length ? '/seller' : '/seller/setup')}><Store />Seller side</button>}
           <button className="menu-item" onClick={signOut}><LogOut />Log out</button>
         </div>
       )}

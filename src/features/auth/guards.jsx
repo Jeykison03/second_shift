@@ -38,12 +38,20 @@ export function RequireSeller() {
   return <Outlet />
 }
 
+/** The address without a page: buyer side for visitors, otherwise the user's own side. */
+export function StartPage() {
+  const auth = useAuth()
+  if (auth.loading) return <Spinner center />
+  return <Navigate to={auth.user ? homePathFor(auth) : '/buyer'} replace />
+}
+
+/** Buyers go back to the listing they came from. Sellers and admins always land on their own side. */
 export function RedirectIfAuthed() {
   const auth = useAuth()
   const { state } = useLocation()
   if (auth.loading) return <Spinner center />
   if (auth.user) {
-    const back = !auth.isAdmin && state?.from?.startsWith('/buyer') ? state.from : null
+    const back = !auth.isAdmin && auth.accountType !== 'seller' && state?.from?.startsWith('/buyer') ? state.from : null
     return <Navigate to={back ?? homePathFor(auth)} replace />
   }
   return <Outlet />
