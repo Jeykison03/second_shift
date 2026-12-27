@@ -47,6 +47,8 @@ export const listFavoriteIds = async () => unwrap(await supabase.from('favorites
 export const setFavorite = async (userId, id, on) => unwrap(on
   ? await supabase.from('favorites').upsert({ user_id: userId, listing_id: id }, { onConflict: 'user_id,listing_id', ignoreDuplicates: true })
   : await supabase.from('favorites').delete().eq('user_id', userId).eq('listing_id', id))
+export const livePrices = async (ids) => unwrap(await supabase.from('listing_cards')
+  .select('id, status, unit_price_cents, original_price_cents, price_negotiable, quantity_available, current_bid_cents, bid_count, auction_start_cents, auction_ends_at').in('id', ids))
 export const listCards = async (ids) => (ids.length ? unwrap(await supabase.from('listing_cards').select('*').in('id', ids)) : [])
 
 export const countView = (id) => supabase.rpc('increment_listing_view', { p_listing_id: id }).then(() => {})

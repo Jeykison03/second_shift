@@ -235,6 +235,7 @@
   padding: var(--s-4); border-bottom: 1px solid var(--line);
 }
 .listing-row:last-child { border-bottom: 0; }
+.listing-row.has-menu { position: relative; z-index: 5; } /* each row is its own layer: the open menu must cover the next rows */
 .listing-thumb { width: 72px; height: 72px; border-radius: var(--radius); background: var(--surface-3); overflow: hidden; display: grid; place-items: center; color: var(--ink-400); }
 .listing-thumb img { width: 100%; height: 100%; object-fit: cover; }
 .listing-title { font-weight: 650; color: var(--ink-900); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

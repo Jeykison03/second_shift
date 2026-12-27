@@ -116,14 +116,6 @@ function BidForm({ data: { listing: l, bids }, reload }) {
   const cents = toCents(amount)
 
   useEffect(() => { setAmount(fromCents(least)); setConfirming(false) }, [least])
-  useEffect(() => { // someone else may bid while this is open
-    const timer = setInterval(async () => {
-      if (document.hidden) return
-      const { data } = await supabase.from('listings').select('current_bid_cents, status').eq('id', l.id).maybeSingle()
-      if (data && (data.current_bid_cents !== l.current_bid_cents || data.status !== l.status)) reload()
-    }, 15000)
-    return () => clearInterval(timer)
-  }, [l.id, l.current_bid_cents, l.status, reload])
 
   async function submit(e) {
     e.preventDefault()

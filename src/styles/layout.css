@@ -58,6 +58,7 @@
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-md);
   padding: var(--s-2); animation: fade-up var(--t-fast) var(--ease);
 }
+.menu-panel.is-up { top: auto; bottom: calc(100% + 8px); }
 .menu-head { padding: var(--s-2) var(--s-3) var(--s-3); border-bottom: 1px solid var(--line); margin-bottom: var(--s-2); }
 .menu-item {
   display: flex; align-items: center; gap: var(--s-3); width: 100%; padding: 10px var(--s-3);

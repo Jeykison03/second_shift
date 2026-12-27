@@ -7,6 +7,7 @@ import { publicUrl } from '../../lib/storage'
 import { BUCKETS } from '../../lib/constants'
 import { ProductCard, useToast } from '../../components/ui'
 import { listFavoriteIds, setFavorite } from './buyerApi'
+import { useLiveCard } from './LivePrices'
 
 const SavedCtx = createContext(null)
 export const useSaved = () => useContext(SavedCtx)
@@ -58,7 +59,8 @@ export function useItemLink() {
   }
 }
 
-export function ListingCard({ card: c }) {
+export function ListingCard({ card }) {
+  const c = useLiveCard(card)
   const link = useItemLink()
   const auction = c.sale_type === 'auction'
   const ended = auction && new Date(c.auction_ends_at) <= new Date()
