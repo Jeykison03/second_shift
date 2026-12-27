@@ -36,7 +36,7 @@ export default function LandingPage() {
           </div>
         </div>
         <div className="hero-visual" aria-hidden>
-          <ProductCard title="Lenovo ThinkPad T14 Gen 3 · i5 · 16 GB" grade="very_good" priceCents={18500000} originalPriceCents={52000000} quantity={24} minOrder={2} city="Colombo 03" verified companyName="Lanka Tech Solutions (Pvt) Ltd" />
+          <ProductCard title="Lenovo ThinkPad P72 · Core i7 · 32 GB" imageUrl={`${import.meta.env.BASE_URL}images/thinkpad.jpg`} grade="very_good" priceCents={18500000} originalPriceCents={52000000} quantity={24} minOrder={2} city="Colombo 03" verified companyName="Lanka Tech Solutions (Pvt) Ltd" />
           <Card className="fade-in" bodyClassName="stack-sm">
             <div className="row-between">
               <strong style={{ color: 'var(--ink-900)' }}>Dell U2722D · 27&quot; QHD</strong>

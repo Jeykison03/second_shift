@@ -79,7 +79,7 @@ export function EmptyState({ icon: Icon, title, children, action }) {
 }
 
 /* ---------- Modal ---------- */
-export function Modal({ open, onClose, title, children, footer, wide }) {
+export function Modal({ open, onClose, title, children, footer, wide, size }) {
   useEffect(() => {
     if (!open) return
     const onKey = (e) => e.key === 'Escape' && onClose?.()
@@ -89,7 +89,7 @@ export function Modal({ open, onClose, title, children, footer, wide }) {
   if (!open) return null
   return (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
-      <div className={`modal ${wide ? 'modal-wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
+      <div className={`modal ${wide ? 'modal-wide' : ''} ${size ? `modal-${size}` : ''}`} role="dialog" aria-modal="true" aria-label={title}>
         <div className="card-header">
           <h3>{title}</h3>
           <button className="btn btn-ghost btn-icon btn-sm" onClick={onClose} aria-label="Close"><X /></button>

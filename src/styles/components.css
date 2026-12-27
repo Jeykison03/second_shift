@@ -287,3 +287,33 @@
 .kv dd { margin: 0; color: var(--ink-900); font-weight: 500; }
 .section-title { font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; color: var(--ink-500); }
 .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--ink-400); display: inline-block; }
+
+/* ---------- Listing details pop-up ---------- */
+.gallery-main {
+  position: relative; aspect-ratio: 4 / 3; max-height: 420px; width: 100%;
+  display: grid; place-items: center; overflow: hidden;
+  background: var(--ink-50, #f3f5f4); border-radius: var(--radius-lg, 12px);
+}
+.gallery-main img { width: 100%; height: 100%; object-fit: contain; }
+.gallery-nav { position: absolute; top: 50%; transform: translateY(-50%); }
+.gallery-count {
+  position: absolute; right: 10px; bottom: 10px; padding: 2px 8px; border-radius: 999px;
+  background: rgba(15, 26, 22, 0.65); color: #fff; font-size: 12px; font-weight: 600;
+}
+.gallery-thumbs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+.gallery-thumbs button {
+  flex: 0 0 64px; height: 64px; padding: 0; overflow: hidden; cursor: pointer;
+  border: 2px solid transparent; border-radius: var(--radius, 8px); background: var(--ink-50, #f3f5f4);
+}
+.gallery-thumbs button.is-active { border-color: var(--brand-500); }
+.gallery-thumbs img { width: 100%; height: 100%; object-fit: cover; }
+.detail-price { padding: 16px; border-radius: var(--radius-lg, 12px); background: var(--brand-50); display: grid; gap: 4px; }
+.detail-list { display: grid; border-top: 1px solid var(--line); }
+.detail-row {
+  display: grid; grid-template-columns: minmax(120px, 38%) 1fr; gap: 12px;
+  padding: 8px 0; border-bottom: 1px solid var(--line); font-size: var(--text-sm);
+}
+.link-btn { all: unset; cursor: pointer; text-align: left; }
+.link-btn:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; border-radius: 4px; }
+.link-btn.listing-title:hover { text-decoration: underline; }
+button.listing-thumb { border: 0; padding: 0; cursor: pointer; }

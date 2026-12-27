@@ -53,3 +53,22 @@ export function errorMessage(err) {
   if (msg.includes('row-level security')) return 'You do not have permission to do that.'
   return msg
 }
+
+/** Auction countdown: "2d 4h left", "35m left" or "Ended". */
+export function timeLeft(endsAt, now = Date.now()) {
+  if (!endsAt) return ''
+  let s = Math.floor((new Date(endsAt).getTime() - now) / 1000)
+  if (s <= 0) return 'Ended'
+  const d = Math.floor(s / 86400); s -= d * 86400
+  const h = Math.floor(s / 3600); s -= h * 3600
+  const m = Math.floor(s / 60)
+  if (d) return `${d}d ${h}h left`
+  if (h) return `${h}h ${m}m left`
+  return `${Math.max(1, m)}m left`
+}
+
+/** "Sat, 20 Dec 2026, 6:00 PM" */
+export function formatDateTime(date) {
+  if (!date) return ''
+  return new Intl.DateTimeFormat('en-LK', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(date))
+}

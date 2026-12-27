@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import {
-  Battery, Boxes, Cpu, FileCheck2, Headphones, Keyboard, Laptop, Monitor, Mouse, Network, Package, Plug,
+  Battery, Boxes, Cpu, Gavel, Tag, FileCheck2, Headphones, Keyboard, Laptop, Monitor, Mouse, Network, Package, Plug,
   Plus, Printer, ShieldCheck, Smartphone, Tablet, Trash2, Upload, Video, X,
 } from 'lucide-react'
 import {
@@ -10,7 +10,7 @@ import { formatPrice, savingsPercent, toCents } from '../../../lib/format'
 import {
   Alert, Card, Checkbox, ChoiceGroup, Field, Input, Select, Switch, Textarea,
 } from '../../../components/ui'
-import { BATTERY_CATEGORIES } from './listingModel'
+import { BATTERY_CATEGORIES, toLocalInput } from './listingModel'
 import { PhotoUploader } from './PhotoUploader'
 
 const CATEGORY_ICONS = {
@@ -133,8 +133,23 @@ export function PricingStep({ form, set, errors, isNew }) {
   const total = Number.parseInt(form.quantity_total, 10) || 0
   const setTier = (i, patch) => set({ tiers: form.tiers.map((t, j) => (j === i ? { ...t, ...patch } : t)) })
 
+  const auction = form.sale_type === 'auction'
+  const locked = auction && form.bid_count > 0
+  const endIn = (days) => set({ auction_ends_at: toLocalInput(new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString()) })
+
   return (
     <div className="stack-lg">
+      <Card title="How do you want to sell?">
+        <ChoiceGroup
+          label="Sale type" value={form.sale_type} columns="220px"
+          onChange={(v) => !locked && set(v === 'auction' ? { sale_type: 'auction', tiers: [], price_negotiable: false } : { sale_type: 'fixed' })}
+          options={[
+            { value: 'fixed', icon: Tag, label: 'Fixed price', desc: 'Buyers pay the price you set.' },
+            { value: 'auction', icon: Gavel, label: 'Auction', desc: 'Buyers bid. The highest bid when time runs out wins.' },
+          ]}
+        />
+      </Card>
+
       <Card title="How many units?">
         <ChoiceGroup
           label="Listing type" value={form.bulk ? 'bulk' : 'single'} columns="220px"
@@ -150,12 +165,48 @@ export function PricingStep({ form, set, errors, isNew }) {
               onChange={(e) => set({ quantity_total: e.target.value, ...(isNew ? { quantity_available: e.target.value } : {}) })} />
             {!isNew && <Input label="Still available" type="number" inputMode="numeric" min={0} max={total} value={form.quantity_available}
               hint="Lower this if units were sold elsewhere." onChange={(e) => set({ quantity_available: e.target.value })} />}
-            <Input label="Minimum order" type="number" inputMode="numeric" min={1} value={form.min_order_quantity} error={errors.min_order_quantity}
-              hint="Smallest quantity per buyer" onChange={(e) => set({ min_order_quantity: e.target.value })} />
+            {!auction && <Input label="Minimum order" type="number" inputMode="numeric" min={1} value={form.min_order_quantity} error={errors.min_order_quantity}
+              hint="Smallest quantity per buyer" onChange={(e) => set({ min_order_quantity: e.target.value })} />}
           </div>
         )}
       </Card>
 
+      {auction ? (
+        <Card title="Auction" description={form.bulk ? `Buyers bid for all ${total || ''} units together as one lot.` : 'Buyers bid for this item.'} bodyClassName="stack">
+          {locked && (
+            <Alert tone="info">
+              {form.bid_count} bid{form.bid_count === 1 ? '' : 's'} received (highest {formatPrice(form.current_bid_cents)}). The auction terms can no longer be changed.
+            </Alert>
+          )}
+          <div className="grid-2">
+            <Input label="Starting bid" required inputMode="decimal" prefix="Rs." placeholder="0" disabled={locked}
+              hint={form.bulk ? 'Lowest bid you accept for the whole lot' : 'Lowest bid you accept'}
+              value={form.auction_start} onChange={(e) => set({ auction_start: e.target.value })} error={errors.auction_start} />
+            <Input label="Minimum bid increase" required inputMode="decimal" prefix="Rs." placeholder="1,000" disabled={locked}
+              hint="Each new bid must beat the highest bid by at least this much"
+              value={form.auction_increment} onChange={(e) => set({ auction_increment: e.target.value })} error={errors.auction_increment} />
+          </div>
+          <div className="grid-2" style={{ alignItems: 'flex-start' }}>
+            <Input label="Auction ends" required type="datetime-local" disabled={locked}
+              min={toLocalInput(new Date(Date.now() + 60 * 60 * 1000).toISOString())}
+              hint="Sri Lanka time. Bidding closes at this moment."
+              value={form.auction_ends_at} onChange={(e) => set({ auction_ends_at: e.target.value })} error={errors.auction_ends_at} />
+            {!locked && (
+              <Field label="Quick pick">
+                <div className="chips">
+                  {[1, 3, 5, 7, 14].map((d) => (
+                    <button key={d} type="button" className="chip" onClick={() => endIn(d)}>{d} day{d === 1 ? '' : 's'}</button>
+                  ))}
+                </div>
+              </Field>
+            )}
+          </div>
+          <Input label="Original price when new" inputMode="decimal" prefix="Rs." placeholder="optional"
+            hint="Shows buyers how much they save." value={form.original_price}
+            onChange={(e) => set({ original_price: e.target.value })} error={errors.original_price} />
+          <Switch label="Price includes VAT" checked={form.price_includes_vat} onChange={(c) => set({ price_includes_vat: c })} />
+        </Card>
+      ) : (
       <Card title="Price" bodyClassName="stack">
         <div className="grid-2">
           <Input label={form.bulk ? 'Price per unit' : 'Price'} required inputMode="decimal" prefix="Rs." placeholder="0"
@@ -169,8 +220,9 @@ export function PricingStep({ form, set, errors, isNew }) {
           <Switch label="Open to offers" checked={form.price_negotiable} onChange={(c) => set({ price_negotiable: c })} />
         </div>
       </Card>
+      )}
 
-      {form.bulk && (
+      {form.bulk && !auction && (
         <Card title="Volume discounts" description="Optional. Lower unit prices for larger orders." bodyClassName="stack">
           {form.tiers.map((t, i) => (
             <div key={i} className="stack-sm">
