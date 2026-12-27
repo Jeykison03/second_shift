@@ -1,5 +1,5 @@
 import '../../styles/help.css'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Headset, MessageCircle, Send, X } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
@@ -46,10 +46,12 @@ function Widget({ user }) {
   const close = () => { setOpen(false); bubble.current?.focus() }
   const toTeam = (text = '') => { setDraft(text); setMode('team') }
   const onRead = useCallback(() => setUnread(false), [])
-  const inEditor = pathname.startsWith('/seller/listings/')
+  const quiet = pathname.startsWith('/seller/listings/') || pathname.includes('/messages')
+  // buyers and sellers get their own answers; on the public pages everyone gets all
+  const side = /^\/(seller|buyer)/.exec(pathname)?.[1] ?? null
 
   return (
-    <div className={`help ${pathname.startsWith('/seller') ? 'has-bottom-nav' : ''} ${inEditor && !open ? 'is-quiet' : ''}`}>
+    <div className={`help ${side ? 'has-bottom-nav' : ''} ${quiet && !open ? 'is-quiet' : ''}`}>
       {open && (
         <section className="help-panel" role="dialog" aria-label="Help" onKeyDown={(e) => e.key === 'Escape' && close()}>
           <header className="help-head">
@@ -59,7 +61,7 @@ function Widget({ user }) {
           </header>
           {mode === 'team'
             ? <TeamChat user={user} draft={draft} setDraft={setDraft} onRead={onRead} />
-            : <Bot log={log} setLog={setLog} unread={unread} onTeam={toTeam} onLeave={() => setOpen(false)} />}
+            : <Bot side={side} log={log} setLog={setLog} unread={unread} onTeam={toTeam} onLeave={() => setOpen(false)} />}
         </section>
       )}
       <button ref={bubble} type="button" className="help-bubble" aria-expanded={open} aria-label={open ? 'Close help' : unread ? 'Open help, new reply' : 'Open help'}
@@ -70,9 +72,15 @@ function Widget({ user }) {
   )
 }
 
-function Bot({ log, setLog, unread, onTeam, onLeave }) {
+function Bot({ side, log, setLog, unread, onTeam, onLeave }) {
   const navigate = useNavigate()
-  const [answers, setAnswers] = useState(null)
+  const [all, setAnswers] = useState(null)
+  const answers = useMemo(() => all?.filter((a) => !side || a.audience === 'all' || a.audience === side) ?? null, [all, side])
+  const suggested = useMemo(() => {
+    if (!answers || side) return answers?.slice(0, 4)
+    const buying = answers.filter((a) => a.audience === 'buyer').slice(0, 2)
+    return [...buying, ...answers.filter((a) => a.audience !== 'buyer').slice(0, 2)]
+  }, [answers, side])
   const [failed, setFailed] = useState(false)
   const [text, setText] = useState('')
   const load = useCallback(() => { setFailed(false); listAnswers().then(setAnswers, () => setFailed(true)) }, [])
@@ -113,7 +121,7 @@ function Bot({ log, setLog, unread, onTeam, onLeave }) {
         {unread && <button type="button" className="help-notice" onClick={() => onTeam()}>Our team replied to you <ArrowRight size={16} /></button>}
         <div className="msg is-bot">Hi! Ask me something about SecondShift, or choose a question:</div>
         {failed ? <Alert tone="danger" action={<Button size="sm" onClick={load}>Try again</Button>}>The answers could not be loaded.</Alert>
-          : !answers ? <Spinner /> : <Options items={answers.slice(0, 4)} onPick={pick} />}
+          : !answers ? <Spinner /> : <Options items={suggested} onPick={pick} />}
         {log.map((m) => (
           <div key={m.id} className="msg-group">
             <div className={`msg ${m.bot ? 'is-bot' : 'is-me'}`}>{m.text}</div>

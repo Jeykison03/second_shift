@@ -7,7 +7,7 @@ export function RequireAuth() {
   const { user, loading, suspension } = useAuth()
   const location = useLocation()
   if (loading) return <Spinner center />
-  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
   if (suspension) return <SuspendedPage />
   return <Outlet />
 }
@@ -20,10 +20,11 @@ export function RequireAdmin() {
   return <Outlet />
 }
 
-/** Buyer area: buyers and sellers. Admin accounts only have the admin side. */
+/** Everyone except admins, who only have the admin side. Visitors may browse; RequireAuth guards the rest. */
 export function RequireTrader() {
-  const { isAdmin, loading } = useAuth()
+  const { isAdmin, loading, suspension } = useAuth()
   if (loading) return <Spinner center />
+  if (suspension) return <SuspendedPage />
   if (isAdmin) return <Navigate to="/admin" replace />
   return <Outlet />
 }
@@ -39,7 +40,11 @@ export function RequireSeller() {
 
 export function RedirectIfAuthed() {
   const auth = useAuth()
+  const { state } = useLocation()
   if (auth.loading) return <Spinner center />
-  if (auth.user) return <Navigate to={homePathFor(auth)} replace />
+  if (auth.user) {
+    const back = !auth.isAdmin && state?.from?.startsWith('/buyer') ? state.from : null
+    return <Navigate to={back ?? homePathFor(auth)} replace />
+  }
   return <Outlet />
 }

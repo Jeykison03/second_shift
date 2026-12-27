@@ -1,17 +1,21 @@
+import '../../styles/market.css'
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  Building2, ChevronDown, Flag, LayoutGrid, LogOut, MapPin, Plus, Repeat, ShieldCheck,
+  Building2, ChevronDown, Flag, LayoutGrid, LogOut, MapPin, MessageCircle, Plus, Repeat, ShieldCheck,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { initials } from '../../lib/format'
 import { publicUrl } from '../../lib/storage'
 import { BUCKETS } from '../../lib/constants'
 import { Badge, Button, Logo, Modal, VerifiedBadge } from '../../components/ui'
+import { CountDot, NotificationBell } from '../trade/NotificationBell'
+import { TradeProvider, useTrade } from '../trade/useTrade'
 import { VerificationWizard } from './VerificationWizard'
 
 const NAV = [
   { to: '/seller', label: 'Listings', icon: LayoutGrid, end: true },
+  { to: '/seller/messages', label: 'Orders & messages', icon: MessageCircle },
   { to: '/seller/company', label: 'Company profile', icon: Building2 },
   { to: '/seller/verification', label: 'Verification', icon: ShieldCheck },
   { to: '/seller/pickup-locations', label: 'Pickup locations', icon: MapPin },
@@ -19,7 +23,12 @@ const NAV = [
 ]
 
 export default function SellerLayout() {
+  return <TradeProvider side="seller"><Shell /></TradeProvider>
+}
+
+function Shell() {
   const { company } = useAuth()
+  const { unread } = useTrade()
   const location = useLocation()
   useEffect(() => { window.scrollTo(0, 0) }, [location.pathname])
 
@@ -35,6 +44,7 @@ export default function SellerLayout() {
         <div className="topbar-right">
           <Badge tone="brand" className="mode-pill">Seller</Badge>
           <Button variant="primary" size="sm" icon={Plus} to="/seller/listings/new" className="mode-pill">New listing</Button>
+          <NotificationBell />
           <UserMenu />
         </div>
       </header>
@@ -42,7 +52,7 @@ export default function SellerLayout() {
       <div className="shell-body">
         <aside className="sidebar" aria-label="Seller navigation">
           {NAV.map(({ to, label, icon: Icon, end }) => (
-            <NavLink key={to} to={to} end={end} className="nav-link"><Icon aria-hidden />{label}</NavLink>
+            <NavLink key={to} to={to} end={end} className="nav-link"><Icon aria-hidden />{label}{to.endsWith('messages') && <CountDot n={unread.length} />}</NavLink>
           ))}
           {company?.verification_status !== 'verified' && (
             <div className="sidebar-cta">
@@ -66,7 +76,7 @@ export default function SellerLayout() {
         <NavLink to="/seller" end className="bottom-link"><LayoutGrid />Listings</NavLink>
         <NavLink to="/seller/company" className="bottom-link"><Building2 />Company</NavLink>
         <NavLink to="/seller/listings/new" className="bottom-fab" aria-label="New listing"><Plus /></NavLink>
-        <NavLink to="/seller/verification" className="bottom-link"><ShieldCheck />Verify</NavLink>
+        <NavLink to="/seller/messages" className="bottom-link"><span className="bottom-icon"><MessageCircle /><CountDot n={unread.length} /></span>Messages</NavLink>
         <NavLink to="/seller/pickup-locations" className="bottom-link"><MapPin />Pickup</NavLink>
       </nav>
 
@@ -113,6 +123,7 @@ function UserMenu() {
             </button>
           ))}
           <button className="menu-item" role="menuitem" onClick={() => { setOpen(false); navigate('/seller/company') }}><Building2 />Company profile</button>
+          <button className="menu-item" role="menuitem" onClick={() => { setOpen(false); navigate('/seller/verification') }}><ShieldCheck />Verification</button>
           <button className="menu-item" role="menuitem" onClick={() => { setOpen(false); navigate('/seller/reports') }}><Flag />Report a problem</button>
           <button className="menu-item" role="menuitem" onClick={() => navigate('/buyer')}><Repeat />Switch to buying</button>
           <button className="menu-item" role="menuitem" onClick={signOut}><LogOut />Log out</button>

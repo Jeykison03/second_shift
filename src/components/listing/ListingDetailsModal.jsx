@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   BadgeCheck, ChevronLeft, ChevronRight, Flag, Gavel, ImageIcon, MapPin, Package, Pencil, ShieldCheck,
 } from 'lucide-react'
@@ -16,11 +16,14 @@ import { Alert, Button, GradeBadge, Modal, Spinner, StatusBadge } from '../ui'
  *   <ListingDetailsModal listingId={id} onClose={…} editTo="/seller/listings/:id/edit" />
  * editTo: optional link for an Edit button (seller only).
  * actions: optional (listing) => buttons for the footer (admin only).
+ * aside: optional (data, reload) => what buyers can do. Shown next to the photos.
  */
-export function ListingDetailsModal({ listingId, onClose, editTo, actions }) {
+export function ListingDetailsModal({ listingId, onClose, editTo, actions, aside }) {
   const [data, setData] = useState(null)
   const [error, setError] = useState(null)
   const [reporting, setReporting] = useState(false)
+  const [version, setVersion] = useState(0)
+  const reload = useCallback(() => setVersion((v) => v + 1), [])
   const { user, isAdmin, companies } = useAuth()
 
   useEffect(() => {
@@ -28,7 +31,7 @@ export function ListingDetailsModal({ listingId, onClose, editTo, actions }) {
     ;(async () => {
       try {
         const listing = unwrap(await supabase.from('listings')
-          .select('*, category:categories(name, spec_schema), company:companies(name, city, verification_status)')
+          .select('*, category:categories(name, spec_schema), company:companies(id, name, city, region, verification_status, logo_path)')
           .eq('id', listingId).single())
         const [photos, tiers, pickup, bids] = await Promise.all([
           supabase.from('listing_photos').select('id, storage_path, is_cover, position').eq('listing_id', listingId).order('position').then(unwrap),
@@ -47,25 +50,25 @@ export function ListingDetailsModal({ listingId, onClose, editTo, actions }) {
       }
     })()
     return () => { alive = false }
-  }, [listingId])
+  }, [listingId, version])
 
   const l = data?.listing
   if (reporting) return <ReportModal target={{ kind: 'listing', id: l.id, name: l.title }} onClose={() => setReporting(false)} />
   const canReport = l && user && !isAdmin && !companies.some((c) => c.id === l.company_id)
   return (
-    <Modal open wide title={l?.title ?? 'Listing'} onClose={onClose}
+    <Modal open wide size={aside ? 'market' : undefined} title={l?.title ?? 'Listing'} onClose={onClose}
       footer={<>
         <Button variant="ghost" onClick={onClose}>Close</Button>
         {canReport && <Button variant="ghost" icon={Flag} onClick={() => setReporting(true)}>Report listing</Button>}
         {l && actions?.(l)}
         {editTo && <Button variant="primary" icon={Pencil} to={editTo}>Edit listing</Button>}
       </>}>
-      {error ? <Alert tone="danger">{error}</Alert> : !data ? <Spinner center /> : <Details {...data} />}
+      {error ? <Alert tone="danger">{error}</Alert> : !data ? <Spinner center /> : <Details {...data} aside={aside?.(data, reload)} />}
     </Modal>
   )
 }
 
-function Details({ listing: l, photos, tiers, pickup, bids }) {
+function Details({ listing: l, photos, tiers, pickup, bids, aside }) {
   const auction = l.sale_type === 'auction'
   const grade = CONDITION_GRADES.find((g) => g.value === l.condition_grade)
   const specs = (l.category?.spec_schema ?? [])
@@ -90,21 +93,26 @@ function Details({ listing: l, photos, tiers, pickup, bids }) {
     l.data_wipe_method && ['Data removal', l.data_wipe_method],
   ].filter(Boolean)
 
-  return (
-    <div className="stack-lg">
-      {l.status === 'removed' && (
-        <Alert tone="danger" title="Removed by SecondShift">{l.removed_reason || 'This listing broke our rules.'}</Alert>
-      )}
-      <Gallery photos={photos} />
-
+  const summary = (
+    <>
       <div className="row" style={{ gap: 8 }}>
-        <StatusBadge status={l.status} />
+        {(!aside || l.status !== 'active') && <StatusBadge status={l.status} />}
         <GradeBadge grade={l.condition_grade} />
         {l.category?.name && <span className="badge">{l.category.name}</span>}
         {auction && <span className="badge"><Gavel size={12} /> Auction</span>}
       </div>
 
       {auction ? <AuctionBox l={l} /> : <PriceBox l={l} tiers={tiers} />}
+    </>
+  )
+
+  return (
+    <div className={aside ? 'listing-view' : 'stack-lg'}>
+      {l.status === 'removed' && (
+        <Alert tone="danger" title="Removed by SecondShift">{l.removed_reason || 'This listing broke our rules.'}</Alert>
+      )}
+      <Gallery photos={photos} />
+      {aside ? <div className="listing-aside stack">{summary}{aside}</div> : summary}
 
       <div className="row small muted" style={{ gap: 16 }}>
         <span className="row" style={{ gap: 4 }}><Package size={14} />

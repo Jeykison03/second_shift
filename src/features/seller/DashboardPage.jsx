@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Archive, BadgeCheck, Copy, Eye, Gavel, ImageIcon, Inbox, MoreHorizontal, Package, Pencil, Play, Plus, Rocket, Search,
   ShieldCheck, Tag, Trash2,
@@ -36,7 +36,9 @@ export default function DashboardPage() {
   const [query, setQuery] = useState('')
   const [selling, setSelling] = useState(null)   // listing in "mark as sold" modal
   const [deleting, setDeleting] = useState(null) // listing in delete modal
-  const [viewing, setViewing] = useState(null)   // listing id shown in the details pop-up
+  const [params, setParams] = useSearchParams()
+  const viewing = params.get('view')             // listing id shown in the details pop-up
+  const setViewing = (id) => setParams(id ? { view: id } : {}, { replace: !id })
 
   const load = useCallback(async () => {
     try {
@@ -118,7 +120,7 @@ export default function DashboardPage() {
         <Stat icon={Rocket} label="Active listings" value={stats.active} />
         <Stat icon={Package} label="Units for sale" value={stats.units} />
         <Stat icon={Tag} label="Value listed" value={formatPrice(stats.value)} />
-        <Stat icon={requests ? Inbox : Eye} label={requests ? 'Open requests' : 'Total views'} value={requests || stats.views} highlight={requests > 0} />
+        <Stat icon={requests ? Inbox : Eye} label={requests ? 'Open requests' : 'Total views'} value={requests || stats.views} highlight={requests > 0} to={requests ? '/seller/messages' : undefined} />
       </div>
 
       <Card bodyClassName="" style={{ overflow: 'hidden' }}>
@@ -168,12 +170,13 @@ export default function DashboardPage() {
   )
 }
 
-function Stat({ icon: Icon, label, value, highlight }) {
+function Stat({ icon: Icon, label, value, highlight, to }) {
+  const Box = to ? Link : 'div'
   return (
-    <div className="card stat" style={highlight ? { borderColor: 'var(--brand-500)', background: 'var(--brand-50)' } : undefined}>
+    <Box to={to} className="card stat" style={highlight ? { borderColor: 'var(--brand-500)', background: 'var(--brand-50)' } : undefined}>
       <span className="stat-label"><Icon />{label}</span>
       <span className="stat-value">{value}</span>
-    </div>
+    </Box>
   )
 }
 

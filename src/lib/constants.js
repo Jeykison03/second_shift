@@ -110,3 +110,27 @@ export const BUCKETS = {
 
 export const MAX_PHOTOS = 12
 export const MAX_PHOTO_MB = 10
+
+/** Where an order stands (purchase_requests.status). */
+export const ORDER_STATUS = {
+  pending:   { label: 'Waiting for answer', tone: 'warning' },
+  accepted:  { label: 'Accepted',  tone: 'success' },
+  declined:  { label: 'Declined',  tone: 'danger' },
+  cancelled: { label: 'Cancelled', tone: 'neutral' },
+  completed: { label: 'Completed', tone: 'info' },
+}
+
+export const PAYMENT_METHODS = [
+  { value: 'cash', label: 'Cash at pickup' },
+  { value: 'bank_transfer', label: 'Bank transfer' },
+  { value: 'lankaqr', label: 'LankaQR / mobile payment' },
+  { value: 'cheque', label: 'Cheque' },
+  { value: 'invoice', label: 'Invoice, pay later' },
+]
+
+export const INSPECTIONS = [
+  { value: 'at_pickup', label: 'Test it at pickup' },
+  { value: 'before_payment', label: 'Look at it on an earlier day' },
+  { value: 'none', label: 'No testing needed' },
+]
+export const optionLabel = (options, value) => options.find((o) => o.value === value)?.label ?? value

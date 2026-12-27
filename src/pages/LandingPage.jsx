@@ -11,7 +11,8 @@ export default function LandingPage() {
     <div style={{ background: 'var(--surface)', minHeight: '100dvh' }}>
       <nav className="landing-nav">
         <Logo />
-        <div className="row">
+        <div className="row" style={{ gap: 8 }}>
+          <Button variant="ghost" to="/buyer" className="mode-pill">Browse devices</Button>
           {signedIn ? (
             <Button variant="primary" to={homePathFor(auth)} iconRight={ArrowRight}>Open dashboard</Button>
           ) : (
@@ -32,7 +33,7 @@ export default function LandingPage() {
           </p>
           <div className="row" style={{ marginTop: 32 }}>
             <Button variant="primary" size="lg" to={signedIn ? homePathFor(auth) : '/register'} iconRight={ArrowRight}>Start selling</Button>
-            <Button variant="secondary" size="lg" to={signedIn ? '/buyer' : '/register'}>Browse devices</Button>
+            <Button variant="secondary" size="lg" to="/buyer">Browse devices</Button>
           </div>
         </div>
         <div className="hero-visual" aria-hidden>

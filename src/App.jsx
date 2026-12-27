@@ -16,10 +16,11 @@ import VerificationPage from './features/seller/VerificationPage'
 import PickupLocationsPage from './features/seller/PickupLocationsPage'
 import SellerReportsPage from './features/seller/ReportsPage'
 import { HelpChat } from './features/help/HelpChat'
-import BuyerPlaceholder from './features/buyer/BuyerPlaceholder'
+import MessagesPage from './features/trade/MessagesPage'
 
 // Loaded only when an admin opens the admin side, so sellers and buyers never download it.
 const AdminRoutes = lazy(() => import('./features/admin/AdminRoutes'))
+const BuyerRoutes = lazy(() => import('./features/buyer/BuyerRoutes'))
 
 export default function App() {
   return (
@@ -33,6 +34,11 @@ export default function App() {
           <Route path="/register" element={<RegisterPage />} />
         </Route>
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+
+        {/* ---------- Buyer side (Person B): visitors may browse, the rest needs an account ---------- */}
+        <Route element={<RequireTrader />}>
+          <Route path="/buyer/*" element={<Suspense fallback={<Spinner center />}><BuyerRoutes /></Suspense>} />
+        </Route>
 
         <Route element={<RequireAuth />}>
           <Route path="/onboarding" element={<Navigate to="/" replace />} />
@@ -55,13 +61,11 @@ export default function App() {
                 <Route path="company" element={<CompanyProfilePage />} />
                 <Route path="verification" element={<VerificationPage />} />
                 <Route path="pickup-locations" element={<PickupLocationsPage />} />
-                <Route path="reports" element={<SellerReportsPage />} />
+                <Route path="messages/:id?" element={<MessagesPage side="seller" />} />
+                <Route path="reports" element={<SellerReportsPage side="seller" />} />
                 <Route path="account" element={<Navigate to="/seller/company" replace />} />
               </Route>
             </Route>
-
-            {/* ---------- Buyer side (Person B) ---------- */}
-            <Route path="/buyer/*" element={<BuyerPlaceholder />} />
           </Route>
         </Route>
 

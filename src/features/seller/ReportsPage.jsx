@@ -16,7 +16,7 @@ const STATUS = {
   dismissed: { label: 'Closed, no action', tone: 'neutral' },
 }
 
-export default function ReportsPage() {
+export default function ReportsPage({ side = 'seller' }) {
   const { user } = useAuth()
   const [reports, setReports] = useState(null)
   const [error, setError] = useState(null)
@@ -34,7 +34,7 @@ export default function ReportsPage() {
 
   return (
     <>
-      <PageHeader title="Report a problem" description="Tell us about a buyer, a listing or something on the website that isn't right."
+      <PageHeader title="Report a problem" description={`Tell us about a ${side === 'buyer' ? 'seller' : 'buyer'}, a listing or something on the website that isn't right.`}
         actions={<Button variant="primary" icon={Flag} onClick={() => setAdding(true)}>New report</Button>} />
       <div className="stack-lg">
         <Card title="Your reports" description="Only you and our team can see them.">
@@ -62,7 +62,7 @@ export default function ReportsPage() {
           <Button size="sm" icon={MessageCircle} onClick={openHelpChat}>Open help chat</Button>
         </div>
       </div>
-      {adding && <ReportModal onClose={() => { setAdding(false); load() }} />}
+      {adding && <ReportModal side={side} onClose={() => { setAdding(false); load() }} />}
     </>
   )
 }
