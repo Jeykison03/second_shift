@@ -1,18 +1,14 @@
-export const REPORT_REASONS = {
-  fraud: 'Fraud or scam',
-  stolen_goods: 'Stolen goods',
-  misleading: 'Misleading listing',
-  data_not_wiped: 'Data was not wiped',
-  spam: 'Spam',
-  inappropriate: 'Inappropriate content',
-  other: 'Other',
-}
-
 export const REPORT_STATUS = {
   open:      { label: 'New',       tone: 'danger' },
   reviewing: { label: 'In review', tone: 'warning' },
   resolved:  { label: 'Resolved',  tone: 'success' },
   dismissed: { label: 'Dismissed', tone: 'neutral' },
+}
+
+export const CHAT_STATUS = {
+  waiting:  { label: 'Waiting',  tone: 'danger' },
+  answered: { label: 'Answered', tone: 'success' },
+  closed:   { label: 'Closed',   tone: 'neutral' },
 }
 
 /** Activity log: what happened, in words. */

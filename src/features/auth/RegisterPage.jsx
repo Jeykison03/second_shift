@@ -120,7 +120,7 @@ export default function RegisterPage() {
           {isSeller ? 'Create seller account' : 'Create buyer account'}
         </Button>
       </form>
-      <p className="auth-footer">Already have an account? <Link to="/login">Log in</Link></p>
+      <p className="auth-footer">Already have an account? <Link to="/login">Sign in</Link></p>
     </AuthLayout>
   )
 }

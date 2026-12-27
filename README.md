@@ -82,4 +82,10 @@ select id from auth.users where email = 'person@example.com';
 ```
 
 An account that belongs to a company is refused. Delete the row to take the access away.
-Every admin action is checked and logged in the database, the pages are in `src/features/admin`.
+Every admin action is checked in the database and decisions are logged, the pages are in `src/features/admin`.
+
+## Help chat
+
+`src/features/help`: a bubble with ready-made answers (table `help_answers`), no AI. `matchAnswer.js` compares the
+words of a question with the keywords of each answer. Admins edit answers under "Chat answers" and reply to
+messages from users under "Chats" (`support_threads`, `support_messages`). New messages are fetched every few seconds.

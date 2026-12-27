@@ -24,6 +24,19 @@ export const VERIFICATION_STATUS = {
   rejected:   { label: 'Rejected',        tone: 'danger' },
 }
 
+export const REPORT_REASONS = {
+  fraud: 'Fraud or scam',
+  stolen_goods: 'Stolen goods',
+  misleading: 'Misleading listing',
+  data_not_wiped: 'Data was not wiped',
+  no_show: "Didn't pay or show up",
+  abusive: 'Abusive messages',
+  spam: 'Spam',
+  inappropriate: 'Inappropriate content',
+  bug: 'Website problem',
+  other: 'Other',
+}
+
 export const COMPANY_TYPES = [
   { value: 'corporate', label: 'Large company / PLC' },
   { value: 'sme', label: 'Private limited company (Pvt) Ltd' },

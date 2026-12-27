@@ -43,6 +43,7 @@ export async function listReports({ status = 'open', n = 0 }) {
 
 /** How many other reports exist about the same listing or company. */
 export async function countOtherReports(report) {
+  if (!report.listing_id && !report.company_id) return 0
   const column = report.listing_id ? 'listing_id' : 'company_id'
   const { count, error } = await supabase.from('reports').select('id', { count: 'exact', head: true })
     .eq(column, report[column]).neq('id', report.id)
@@ -82,6 +83,20 @@ export function listListings({ search = '', filter = 'all', company = '', n = 0 
   return page(q.order('created_at', { ascending: false }).order('id'), n)
 }
 
+export async function listChats({ status = 'waiting', n = 0 }) {
+  let q = supabase.from('support_threads').select('*', { count: 'exact' })
+  if (status !== 'all') q = q.eq('status', status)
+  // people who are waiting: oldest first
+  return withNames(await page(q.order('last_message_at', { ascending: status === 'waiting' }).order('user_id'), n), 'user_id', 'person')
+}
+
+export const getPerson = async (id) => unwrap(await supabase.from('profiles').select('id, full_name, account_type').eq('id', id).maybeSingle())
+
+export async function listAllAnswers() {
+  const rows = unwrap(await supabase.from('help_answers').select('*').order('position').order('question'))
+  return { rows, total: 0 } // short list, no paging
+}
+
 export async function listActivity({ n = 0, size }) {
   let q = supabase.from('admin_actions').select('*', { count: 'exact' }).order('created_at', { ascending: false }).order('id')
   if (size) {
@@ -100,3 +115,11 @@ export const reactivateUser = (id) => rpc('admin_reactivate_user', { p_user_id: 
 export const removeListing = (id, reason) => rpc('admin_remove_listing', { p_listing_id: id, p_reason: reason })
 export const restoreListing = (id) => rpc('admin_restore_listing', { p_listing_id: id })
 export const updateReport = (id, status, note) => rpc('admin_update_report', { p_id: id, p_status: status, p_note: note || null })
+export const replyToChat = (userId, body) => rpc('admin_reply_support', { p_user_id: userId, p_body: body })
+export const closeChat = (userId) => rpc('admin_close_support', { p_user_id: userId })
+
+// ---------- chat answers (RLS: only admins can write) ----------
+export const saveAnswer = async (id, row) => unwrap(await (id
+  ? supabase.from('help_answers').update(row).eq('id', id).select('id').single()
+  : supabase.from('help_answers').insert(row).select('id').single()))
+export const deleteAnswer = async (id) => unwrap(await supabase.from('help_answers').delete().eq('id', id).select('id').single())

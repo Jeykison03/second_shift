@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import {
-  BadgeCheck, ChevronLeft, ChevronRight, Gavel, ImageIcon, MapPin, Package, Pencil, ShieldCheck,
+  BadgeCheck, ChevronLeft, ChevronRight, Flag, Gavel, ImageIcon, MapPin, Package, Pencil, ShieldCheck,
 } from 'lucide-react'
 import { supabase, unwrap } from '../../lib/supabase'
 import { errorMessage, formatDateTime, formatPrice, savingsPercent, timeAgo, timeLeft } from '../../lib/format'
 import { publicUrl } from '../../lib/storage'
 import { BUCKETS, CONDITION_GRADES, USAGE_INTENSITY, WARRANTY_TYPES } from '../../lib/constants'
+import { useAuth } from '../../context/AuthContext'
+import { ReportModal } from '../report/ReportForm'
 import { Alert, Button, GradeBadge, Modal, Spinner, StatusBadge } from '../ui'
 
 /**
@@ -18,6 +20,8 @@ import { Alert, Button, GradeBadge, Modal, Spinner, StatusBadge } from '../ui'
 export function ListingDetailsModal({ listingId, onClose, editTo, actions }) {
   const [data, setData] = useState(null)
   const [error, setError] = useState(null)
+  const [reporting, setReporting] = useState(false)
+  const { user, isAdmin, companies } = useAuth()
 
   useEffect(() => {
     let alive = true
@@ -46,10 +50,13 @@ export function ListingDetailsModal({ listingId, onClose, editTo, actions }) {
   }, [listingId])
 
   const l = data?.listing
+  if (reporting) return <ReportModal target={{ kind: 'listing', id: l.id, name: l.title }} onClose={() => setReporting(false)} />
+  const canReport = l && user && !isAdmin && !companies.some((c) => c.id === l.company_id)
   return (
     <Modal open wide title={l?.title ?? 'Listing'} onClose={onClose}
       footer={<>
         <Button variant="ghost" onClick={onClose}>Close</Button>
+        {canReport && <Button variant="ghost" icon={Flag} onClick={() => setReporting(true)}>Report listing</Button>}
         {l && actions?.(l)}
         {editTo && <Button variant="primary" icon={Pencil} to={editTo}>Edit listing</Button>}
       </>}>

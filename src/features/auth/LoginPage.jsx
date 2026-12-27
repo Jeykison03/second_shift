@@ -40,7 +40,7 @@ export default function LoginPage() {
     <AuthLayout>
       <header>
         <h1>Welcome back</h1>
-        <p>Log in as a seller or buyer — we take you to the right place.</p>
+        <p>Sign in as a seller or buyer — we take you to the right place.</p>
       </header>
       {error && <Alert tone="danger">{error}</Alert>}
       <form className="stack" onSubmit={onSubmit} noValidate>
@@ -50,10 +50,10 @@ export default function LoginPage() {
           <Link to="/forgot-password" className="small">Forgot password?</Link>
         </div>
         <Button type="submit" variant="primary" size="lg" block loading={busy} iconRight={ArrowRight} disabled={!email || !password}>
-          Log in
+          Sign in
         </Button>
       </form>
-      <p className="auth-footer">New to SecondShift? <Link to="/register">Create an account</Link></p>
+      <p className="auth-footer">New to SecondShift? <Link to="/register">Sign up</Link></p>
     </AuthLayout>
   )
 }
@@ -112,7 +112,7 @@ function VerifyCode({ email, justRegistered, onBack }) {
           Verify and continue
         </Button>
         <div className="row-between">
-          <Button variant="ghost" size="sm" icon={ArrowLeft} onClick={onBack}>Back to log in</Button>
+          <Button variant="ghost" size="sm" icon={ArrowLeft} onClick={onBack}>Back to sign in</Button>
           <Button variant="ghost" size="sm" icon={RotateCw} onClick={onResend} disabled={wait > 0}>
             {wait > 0 ? `Resend code in ${wait}s` : 'Resend code'}
           </Button>

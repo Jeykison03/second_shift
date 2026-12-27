@@ -87,3 +87,7 @@
 .reason-presets button { padding: 8px 12px; text-align: left; font-size: var(--text-sm); border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); cursor: pointer; }
 .reason-presets button:hover { border-color: var(--ink-400); }
 .reason-presets button.is-active { border-color: var(--brand-500); background: var(--brand-50); }
+
+/* Chats */
+.admin-chat { display: flex; flex-direction: column; height: min(52vh, 480px); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
